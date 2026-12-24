@@ -1,0 +1,89 @@
+MOJE INWESTYCJE – START PROJEKTU WIELOUŻYTKOWNIKOWEGO
+======================================================
+
+CO ZAWIERA PACZKA
+- Responsywną aplikację WWW/PWA (telefon, tablet, komputer).
+- Rejestrację i logowanie e-mail/hasło przez Supabase.
+- Prywatne transakcje użytkownika (RLS).
+- Cel oszczędnościowy, pulpit, akademię, eksport CSV.
+- Plik SQL do utworzenia bezpiecznych tabel.
+- Miejsce na konfigurację połączenia z Supabase.
+
+WAŻNE
+To jest działający fundament MVP, ale nie jest jeszcze gotową komercyjną usługą.
+Nie ma jeszcze płatności PRO, panelu administratora, automatycznych wycen rynkowych,
+importu brokerów, resetowania hasła, usuwania konta ani dokumentów prawnych.
+Nie reklamuj go i nie przyjmuj płatności, dopóki nie zakończymy testów bezpieczeństwa,
+RODO, regulaminu, polityki prywatności i testów obliczeń.
+
+KROK 1 – UTWÓRZ BAZĘ SUPABASE
+1. Otwórz https://supabase.com/ w przeglądarce.
+2. Utwórz konto i nowy projekt (New project).
+3. Nazwij projekt np. moje-inwestycje.
+4. Ustaw silne hasło bazy i zachowaj je w bezpiecznym miejscu.
+5. Wybierz region w Europie, jeśli jest dostępny.
+6. Poczekaj, aż projekt zostanie utworzony.
+
+KROK 2 – UTWÓRZ TABELE I ZABEZPIECZENIA
+1. W projekcie otwórz SQL Editor.
+2. Wybierz New query.
+3. Otwórz plik supabase-schema.sql z tej paczki, skopiuj całą zawartość.
+4. Wklej do SQL Editor i kliknij Run.
+5. Sprawdź, czy zapytanie zakończyło się bez błędu.
+
+KROK 3 – SKONFIGURUJ LOGOWANIE
+1. W Supabase przejdź do Project Settings -> API (lub Data API / API Keys).
+2. Skopiuj Project URL.
+3. Skopiuj klucz anon/public albo publishable (NIGDY service_role / secret).
+4. Otwórz plik config.js w projekcie.
+5. Wklej dane:
+   SUPABASE_URL: "https://TWOJ-PROJEKT.supabase.co",
+   SUPABASE_ANON_KEY: "TWÓJ_KLUCZ_PUBLICZNY"
+6. Zapisz plik.
+
+KROK 4 – USTAW ADRES STRONY
+W Supabase przejdź do Authentication -> URL Configuration.
+- Site URL: wpisz adres GitHub Pages po opublikowaniu.
+- Redirect URLs: dodaj dokładny adres strony, np.
+  https://TWOJ_LOGIN.github.io/moje-inwestycje/
+Na początek można wyłączyć potwierdzanie e-mail tylko do prywatnego testu.
+Przed publicznym uruchomieniem włącz potwierdzanie e-mail i skonfiguruj dostarczanie poczty.
+
+KROK 5 – OPUBLIKUJ NA GITHUB PAGES
+1. Utwórz nowe repozytorium lub użyj repozytorium projektu.
+2. Wgraj CAŁĄ zawartość tej paczki do głównego folderu repozytorium.
+   Zachowaj folder assets.
+3. Włącz Settings -> Pages -> Deploy from a branch -> main -> /(root).
+4. Otwórz adres strony GitHub Pages.
+5. Jeśli wcześniej istniała wersja aplikacji, zrób kopię starych danych przed zmianą.
+
+KROK 6 – TEST
+1. Otwórz stronę i wybierz Utwórz konto.
+2. Załóż konto testowe własnym adresem e-mail.
+3. Potwierdź e-mail, jeśli Supabase tego wymaga.
+4. Zaloguj się.
+5. Dodaj wpłatę testową, zakup testowy i cel oszczędnościowy.
+6. Zaloguj się z drugiej przeglądarki / urządzenia i sprawdź synchronizację.
+7. Utwórz drugie konto testowe i sprawdź, czy nie widzi danych pierwszego konta.
+
+ADMINISTRATOR
+Pierwsze konto nie dostaje automatycznie uprawnień administratora.
+Rola administratora musi być zaprojektowana i nadawana po stronie serwera,
+nie przez edytowalne dane profilu użytkownika. Nie ustawiaj jej w przeglądarce.
+
+CO JESZCZE TRZEBA DODAĆ PRZED SPRZEDAŻĄ
+- panel administratora i bezpieczne role,
+- odzyskiwanie hasła, usuwanie konta i eksport danych osobowych,
+- weryfikację e-mail i limity antyspamowe,
+- politykę prywatności, regulamin, cookies i procedury RODO,
+- testy RLS i bezpieczeństwa,
+- wiarygodnego dostawcę cen oraz oznaczenie czasu ostatniej aktualizacji,
+- prawidłowe wyliczenia ilości, kosztu zakupu, prowizji, walut, zysków i strat,
+- płatności i obsługę subskrypcji PRO,
+- testy urządzeń i publikację w Google Play / App Store.
+
+BEZPIECZEŃSTWO
+- Nigdy nie wklejaj do config.js klucza service_role ani secret.
+- Nie wpisuj danych logowania do brokera.
+- Nie traktuj prognoz jako gwarancji zysku.
+- Dane testowe nie są rzeczywistą wyceną inwestycji.

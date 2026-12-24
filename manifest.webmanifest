@@ -1,14 +1,15 @@
 {
-  "name": "Moje Inwestycje – prywatny portfel",
+  "name": "Moje Inwestycje",
   "short_name": "Inwestycje",
-  "start_url": "./index.html",
+  "description": "Twój prosty plan budowania kapitału",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0e1512",
-  "theme_color": "#14251f",
-  "description": "Prywatny portfel inwestycyjny z obsługą offline",
+  "background_color": "#f4f7f5",
+  "theme_color": "#10251f",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "./assets/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
