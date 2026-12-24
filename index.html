@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14251f">
+<meta name="description" content="Prywatny portfel inwestycyjny offline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Moje Inwestycje</title>
+<style>
+:root{--bg:#0e1512;--panel:#17231e;--panel2:#203129;--text:#f2f7f3;--muted:#a9bbb0;--green:#69d49a;--red:#ff8585;--line:#304239;--gold:#e7c77b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:84px}
+header{background:#14251f;padding:22px 18px 18px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}header p{margin:5px 0 0;color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:15px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}
+.hero{background:linear-gradient(145deg,#19392b,#14251f)}
+.eyebrow{font-size:12px;color:var(--muted)}.big{font-size:31px;font-weight:750;margin:4px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:#ffffff0b;padding:10px;border-radius:11px}.stat b{display:block;font-size:17px;margin-top:4px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#14251f;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px;min-width:55px}nav button.active{color:var(--green)}
+button,.btn{border:0;border-radius:10px;background:var(--green);color:#092016;font-weight:700;padding:11px 13px;font-size:14px}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#542d2d;color:#ffe4e4}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#101a15;color:var(--text);font:inherit;margin:5px 0 12px}
+label{font-size:12px;color:var(--muted)}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.positive{color:var(--green)}.negative{color:var(--red)}.muted{color:var(--muted)}
+.hidden{display:none!important}.pill{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:20px;color:var(--muted)}
+canvas{width:100%;height:190px;display:block}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.item{padding:10px 0;border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:80px;left:15px;right:15px;background:#294637;padding:12px;border-radius:10px;display:none;z-index:20}
+@media(min-width:650px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="row"><div><h1>📈 Moje Inwestycje</h1><p>Prywatny portfel • dane zapisane na tym urządzeniu</p></div><span class="pill" id="connection">Sprawdzam…</span></div></header>
+<main>
+<section id="dashboard" class="wide">
+ <div class="card hero">
+  <div class="eyebrow">Szacunkowa wartość portfela</div><div class="big" id="totalValue">0,00 zł</div>
+  <div class="row"><span class="eyebrow">Wpłacony kapitał netto</span><b id="netDeposits">0,00 zł</b></div>
+  <div class="stats">
+   <div class="stat"><span class="eyebrow">Zysk / strata</span><b id="profit">0,00 zł</b></div>
+   <div class="stat"><span class="eyebrow">Stopa zwrotu</span><b id="return">0,00%</b></div>
+   <div class="stat"><span class="eyebrow">Gotówka</span><b id="cash">0,00 zł</b></div>
+   <div class="stat"><span class="eyebrow">Cel wpłat</span><b id="goal">200 zł / tydz.</b></div>
+  </div>
+ </div>
+ <div class="card"><div class="row"><h2>Wartość portfela</h2><span class="pill">Historia szacunkowa</span></div><canvas id="chart" width="700" height="220"></canvas><p class="note">Wykres zapisuje punkty przy zmianach i odświeżeniach. Nie jest prognozą gwarantowanego wyniku.</p></div>
+ <div class="card"><div class="row"><h2>Podział aktywów</h2><button class="secondary" onclick="showTab('assets')">Zarządzaj</button></div><div id="allocation" class="note">Brak aktywów.</div></div>
+ <div class="card"><h2>Plan regularnych wpłat</h2><div class="row"><div><div class="big" style="font-size:24px">200 zł</div><span class="muted">w każdą sobotę</span></div><div style="text-align:right"><b id="weeks">0 / 26</b><div class="muted">planowanych wpłat</div></div></div><div class="actions" style="margin-top:12px"><button onclick="quickDeposit()">Dodaj wpłatę 200 zł</button><button class="secondary" onclick="showTab('transactions')">Historia</button></div></div>
+</section>
+<section id="assets" class="hidden wide">
+ <div class="card"><div class="row"><h2>Aktywa w portfelu</h2><button onclick="openAssetForm()">+ Dodaj</button></div><p class="note">Dodaj ETF, akcje lub krypto. Ilość i cena zakupu służą do obliczeń. Ceny rynkowe odświeżysz przyciskiem „Aktualizuj ceny”.</p><div id="assetList"></div></div>
+ <div class="card"><h2>Dodaj / edytuj aktywo</h2>
+  <label>Nazwa aktywa</label><input id="aName" placeholder="np. Ethereum, S&P 500 ETF">
+  <div class="grid2"><div><label>Symbol</label><input id="aSymbol" placeholder="np. ETH, VWCE"></div><div><label>Kategoria</label><select id="aType"><option>ETF</option><option>Akcje</option><option>Krypto</option><option>Inne</option></select></div></div>
+  <div class="grid2"><div><label>Ilość jednostek</label><input id="aQty" type="number" step="any" placeholder="0"></div><div><label>Średnia cena zakupu (PLN)</label><input id="aCost" type="number" step="any" placeholder="0"></div></div>
+  <div class="grid2"><div><label>Aktualna cena (PLN)</label><input id="aPrice" type="number" step="any" placeholder="0"></div><div><label>Źródło ceny</label><select id="aSource"><option value="manual">Ręcznie</option><option value="coingecko">CoinGecko (krypto)</option><option value="stooq">Stooq (akcje/ETF – symbol .pl lub .us)</option></select></div></div>
+  <div class="actions"><button onclick="saveAsset()">Zapisz aktywo</button><button class="secondary" onclick="clearAssetForm()">Wyczyść</button><button class="secondary" onclick="refreshPrices()">Aktualizuj ceny</button></div>
+ </div>
+</section>
+<section id="transactions" class="hidden wide">
+ <div class="card"><h2>Dodaj operację</h2>
+  <div class="grid2"><div><label>Rodzaj operacji</label><select id="tType"><option value="deposit">Wpłata</option><option value="withdraw">Wypłata</option><option value="buy">Zakup aktywa</option><option value="sell">Sprzedaż aktywa</option></select></div><div><label>Data</label><input id="tDate" type="date"></div></div>
+  <label>Kwota (PLN)</label><input id="tAmount" type="number" step="0.01" placeholder="200">
+  <label>Aktywo (dla zakupu/sprzedaży)</label><select id="tAsset"><option value="">— nie dotyczy —</option></select>
+  <label>Opis / notatka</label><input id="tNote" placeholder="np. sobotnia wpłata">
+  <button onclick="addTransaction()">Zapisz operację</button>
+ </div>
+ <div class="card"><div class="row"><h2>Historia operacji</h2><button class="secondary" onclick="exportCSV()">Eksport CSV</button></div><div id="transactionList"></div></div>
+</section>
+<section id="forecast" class="hidden wide">
+ <div class="card"><h2>Prognoza portfela</h2><p class="note">Symulacja matematyczna, nie przewidywanie cen. Założenia nie uwzględniają podatków, prowizji ani inflacji.</p>
+  <label>Oczekiwana roczna stopa zwrotu (%)</label><input id="rate" type="number" value="6" step="0.5">
+  <label>Wpłata tygodniowa (PLN)</label><input id="weekly" type="number" value="200">
+  <label>Horyzont (miesiące)</label><select id="months"><option>6</option><option>12</option><option>24</option><option>36</option><option>60</option></select>
+  <button onclick="calculateForecast()">Przelicz prognozę</button><div id="forecastResults" style="margin-top:14px"></div>
+ </div>
+ <div class="card"><h2>Scenariusze</h2><div id="scenarios" class="note">Ustaw założenia i przelicz prognozę.</div></div>
+</section>
+<section id="settings" class="hidden wide">
+ <div class="card"><h2>Ustawienia i prywatność</h2><p class="note">Dane są przechowywane w pamięci lokalnej przeglądarki na tym telefonie. Nie ma logowania ani synchronizacji z brokerem.</p>
+  <label>Waluta bazowa</label><input value="PLN" disabled>
+  <label>Data rozpoczęcia planu</label><input type="date" id="startDate" value="2027-01-02">
+  <div class="actions"><button class="secondary" onclick="backup()">Pobierz kopię zapasową</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">Przywróć kopię</button><input id="restoreFile" type="file" accept="application/json" hidden onchange="restoreBackup(event)"></div>
+  <hr style="border-color:var(--line);margin:18px 0">
+  <h3>Przypomnienie o wpłacie</h3>
+  <p class="note">Aplikacja może przypominać w sobotę o planowanej wpłacie 200 zł. Nie pobiera pieniędzy automatycznie – wpłatę zapisujesz dopiero po jej wykonaniu.</p>
+  <div class="actions"><button class="secondary" onclick="enableReminders()">Włącz przypomnienia</button><button class="secondary" onclick="quickDeposit()">Zapisz wpłatę 200 zł</button></div>
+  <h3 style="margin-top:18px">Automatyczne ceny</h3>
+  <p class="note">Krypto: publiczne API CoinGecko (bez klucza, limity mogą się zmieniać). Akcje i ETF-y: próba odczytu Stooq dla obsługiwanych symboli. Automatyczne odświeżanie działa, gdy aplikacja jest otwarta i ma internet. Jeśli pobranie nie zadziała, wpisz cenę ręcznie. Ceny mogą być opóźnione.</p>
+  <div class="actions"><button class="secondary" onclick="refreshPrices()">Odśwież ceny teraz</button><span class="pill" id="lastRefresh">Jeszcze nie odświeżano</span></div>
+  <h3>Ważne ograniczenia</h3><p class="note">Aplikacja nie łączy się z rachunkiem Trading 212 ani innym brokerem, nie wykonuje transakcji i nie pobiera automatycznie historii rachunku. Aktualne ceny i kursy walut mogą wymagać ręcznej weryfikacji. Nie przechowuj tu haseł ani danych logowania.</p>
+  <button class="danger" onclick="resetAll()">Usuń wszystkie dane aplikacji</button>
+ </div>
+</section>
+</main>
+<nav>
+<button class="active" data-tab="dashboard" onclick="showTab('dashboard')">⌂<br>Portfel</button>
+<button data-tab="assets" onclick="showTab('assets')">◈<br>Aktywa</button>
+<button data-tab="transactions" onclick="showTab('transactions')">⇄<br>Operacje</button>
+<button data-tab="forecast" onclick="showTab('forecast')">⌁<br>Prognozy</button>
+<button data-tab="settings" onclick="showTab('settings')">⚙<br>Ustawienia</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='mojeInwestycje_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{assets:[],transactions:[],snapshots:[],cash:0};
+let editId=null;
+const fmt=n=>(Number(n)||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+const num=id=>Number(document.getElementById(id).value)||0;
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+function showTab(tab){['dashboard','assets','transactions','forecast','settings'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='assets')renderAssets();if(tab==='transactions')renderTransactions()}
+function totalAssets(){return db.assets.reduce((s,a)=>s+a.qty*a.price,0)}
+function deposits(){return db.transactions.reduce((s,t)=>s+(t.type==='deposit'?t.amount:t.type==='withdraw'?-t.amount:0),0)}
+function invested(){return db.assets.reduce((s,a)=>s+a.qty*a.cost,0)}
+function render(){let val=totalAssets()+db.cash,net=deposits(),p=val-net;document.getElementById('totalValue').textContent=fmt(val);document.getElementById('netDeposits').textContent=fmt(net);document.getElementById('profit').textContent=fmt(p);document.getElementById('profit').className=p>=0?'positive':'negative';document.getElementById('return').textContent=(net?((p/net)*100).toFixed(2):'0.00')+'%';document.getElementById('cash').textContent=fmt(db.cash);
+let counts={};db.assets.forEach(a=>counts[a.type]=(counts[a.type]||0)+a.qty*a.price);document.getElementById('allocation').innerHTML=Object.keys(counts).length?Object.entries(counts).map(([k,v])=>`${k}: <b>${fmt(v)}</b>`).join('<br>'):'Brak aktywów. Dodaj pierwszą pozycję w zakładce Aktywa.';
+let start=new Date(document.getElementById('startDate')?.value||'2027-01-02'),now=new Date();let elapsed=Math.max(0,Math.floor((now-start)/(7*86400000))+1);document.getElementById('weeks').textContent=Math.min(26,elapsed)+' / 26';drawChart();renderAssets();renderTransactions()}
+function drawChart(){let c=document.getElementById('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);let vals=db.snapshots.map(s=>s.value);let current=totalAssets()+db.cash;if(!vals.length||vals[vals.length-1]!==current)vals.push(current);if(vals.length===1)vals=[0,...vals];let max=Math.max(1,...vals)*1.15;ctx.strokeStyle='#69d49a';ctx.lineWidth=4;ctx.beginPath();vals.forEach((v,i)=>{let x=20+i*(w-40)/(vals.length-1),y=h-20-v/max*(h-40);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillStyle='#a9bbb0';ctx.font='16px sans-serif';ctx.fillText('0 zł',20,h-2);ctx.fillText(fmt(max).replace(',00',''),20,18)}
+function renderAssets(){let el=document.getElementById('assetList');if(!el)return;el.innerHTML=db.assets.length?db.assets.map(a=>`<div class="item"><div class="row"><div><b>${esc(a.name)}</b> <span class="pill">${esc(a.type)}</span><div class="muted">${esc(a.symbol||'')} • ${a.qty} szt. × ${fmt(a.price)}</div></div><div style="text-align:right"><b>${fmt(a.qty*a.price)}</b><div class="actions"><button class="secondary" onclick="editAsset('${a.id}')">Edytuj</button><button class="danger" onclick="deleteAsset('${a.id}')">Usuń</button></div></div></div></div>`).join(''):'<p class="muted">Nie dodano jeszcze aktywów.</p>';let sel=document.getElementById('tAsset');if(sel)sel.innerHTML='<option value="">— wybierz —</option>'+db.assets.map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.symbol)})</option>`).join('')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clearAssetForm(){editId=null;['aName','aSymbol','aQty','aCost','aPrice'].forEach(x=>document.getElementById(x).value='');document.getElementById('aType').value='ETF';document.getElementById('aSource').value='manual'}
+function openAssetForm(){clearAssetForm();document.getElementById('aName').focus()}
+function saveAsset(){let name=document.getElementById('aName').value.trim();if(!name)return toast('Wpisz nazwę aktywa.');let obj={id:editId||crypto.randomUUID(),name,symbol:document.getElementById('aSymbol').value.trim().toUpperCase(),type:document.getElementById('aType').value,qty:num('aQty'),cost:num('aCost'),price:num('aPrice'),source:document.getElementById('aSource').value};if(editId)db.assets=db.assets.map(a=>a.id===editId?obj:a);else db.assets.push(obj);clearAssetForm();save();toast('Zapisano aktywo.')}
+function editAsset(id){let a=db.assets.find(x=>x.id===id);if(!a)return;editId=id;document.getElementById('aName').value=a.name;document.getElementById('aSymbol').value=a.symbol;document.getElementById('aType').value=a.type;document.getElementById('aQty').value=a.qty;document.getElementById('aCost').value=a.cost;document.getElementById('aPrice').value=a.price;document.getElementById('aSource').value=a.source;showTab('assets');document.getElementById('aName').focus()}
+function deleteAsset(id){if(confirm('Usunąć to aktywo?')){db.assets=db.assets.filter(a=>a.id!==id);save()}}
+function quickDeposit(){db.transactions.push({id:crypto.randomUUID(),type:'deposit',amount:200,date:new Date().toISOString().slice(0,10),note:'Regularna wpłata'});db.cash+=200;save();toast('Dodano wpłatę 200 zł.')}
+function addTransaction(){let type=document.getElementById('tType').value,amount=num('tAmount'),assetId=document.getElementById('tAsset').value;if(amount<=0)return toast('Podaj kwotę większą od zera.');let a=db.assets.find(x=>x.id===assetId);if((type==='buy'||type==='sell')&&!a)return toast('Wybierz aktywo.');let t={id:crypto.randomUUID(),type,amount,date:document.getElementById('tDate').value||new Date().toISOString().slice(0,10),assetId,note:document.getElementById('tNote').value};if(type==='deposit')db.cash+=amount;if(type==='withdraw'){if(db.cash<amount)return toast('Za mało gotówki w portfelu.');db.cash-=amount}if(type==='buy'){if(db.cash<amount)return toast('Za mało gotówki. Dodaj wpłatę.');db.cash-=amount;a.qty+=amount/(a.price||a.cost||1)}if(type==='sell'){let q=amount/(a.price||1);if(q>a.qty)return toast('Sprzedaż przekracza posiadaną ilość.');a.qty-=q;db.cash+=amount}db.transactions.unshift(t);document.getElementById('tAmount').value='';document.getElementById('tNote').value='';save();toast('Zapisano operację.')}
+function renderTransactions(){let el=document.getElementById('transactionList');if(!el)return;let names={deposit:'Wpłata',withdraw:'Wypłata',buy:'Zakup',sell:'Sprzedaż'};el.innerHTML=db.transactions.length?db.transactions.map(t=>`<div class="item row"><div><b>${names[t.type]}</b><div class="muted">${esc(t.date)} • ${esc(t.note||'')}</div></div><b class="${t.type==='deposit'||t.type==='sell'?'positive':'negative'}">${t.type==='withdraw'||t.type==='buy'?'-':'+'}${fmt(t.amount)}</b></div>`).join(''):'<p class="muted">Brak operacji.</p>'}
+function calculateForecast(){let r=num('rate')/100/52,w=num('weekly'),m=num('months'),n=Math.round(m*52/12),start=totalAssets()+db.cash;let result=start;for(let i=0;i<n;i++)result=result*(1+r)+w;let contrib=w*n,fmt2=fmt(result),profit=result-start-contrib;document.getElementById('forecastResults').innerHTML=`<div class="stats"><div class="stat">Prognozowana wartość<b>${fmt2}</b></div><div class="stat">Dodatkowe wpłaty<b>${fmt(contrib)}</b></div><div class="stat">Szacowany wynik<b class="${profit>=0?'positive':'negative'}">${fmt(profit)}</b></div><div class="stat">Liczba wpłat<b>${n}</b></div></div>`;let scenarios=[['Pesymistyczny',-0.15],['Ostrożny',0.02],['Bazowy',num('rate')/100],['Optymistyczny',0.15]];document.getElementById('scenarios').innerHTML='<table><tr><th>Scenariusz roczny</th><th>Wartość na koniec</th></tr>'+scenarios.map(([name,rate])=>{let v=start;for(let i=0;i<n;i++)v=v*(1+rate/52)+w;return `<tr><td>${name} (${(rate*100).toFixed(1)}%)</td><td><b>${fmt(v)}</b></td></tr>`}).join('')+'</table>'}
+async function refreshPrices(){let updated=0,errors=[];for(let a of db.assets){try{if(a.source==='coingecko'){let ids={'ETH':'ethereum','SOL':'solana','XRP':'ripple','BNB':'binancecoin','ADA':'cardano','LINK':'chainlink','AVAX':'avalanche-2','DOT':'polkadot','DOGE':'dogecoin','TRX':'tron'};let id=ids[a.symbol];if(!id)throw Error('Brak mapowania CoinGecko dla '+a.symbol);let res=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=pln`);if(!res.ok)throw Error('API CoinGecko: '+res.status);let data=await res.json();if(!data[id]?.pln)throw Error('Brak ceny');a.price=data[id].pln;updated++}else if(a.source==='stooq'){let sym=a.symbol.toLowerCase();let url=`https://stooq.com/q/l/?s=${encodeURIComponent(sym)}&f=sd2t2ohlcv&h&e=csv`;let res=await fetch(url);if(!res.ok)throw Error('Stooq: '+res.status);let txt=await res.text(),line=txt.trim().split('\n')[1],parts=line?.split(',');let price=Number(parts?.[6]);if(!price||!isFinite(price))throw Error('Brak notowania');a.price=price;updated++}}catch(e){errors.push(a.symbol+': '+e.message)}}db.snapshots.push({date:new Date().toISOString(),value:totalAssets()+db.cash});save();toast(`Zaktualizowano: ${updated}. Błędy: ${errors.length}`);if(errors.length)alert('Nie udało się pobrać wszystkich cen:\\n'+errors.join('\\n')+'\\nMożesz wpisać ceny ręcznie.')}
+async function enableReminders(){
+ if(!('Notification'in window)){alert('Ta przeglądarka nie obsługuje powiadomień.');return}
+ let permission=await Notification.requestPermission();
+ if(permission==='granted'){localStorage.setItem('weeklyReminder','1');scheduleReminderCheck();toast('Przypomnienia włączone. Otwieraj aplikację co jakiś czas, aby sprawdzić termin.')}
+ else toast('Nie przyznano zgody na powiadomienia.');
+}
+function scheduleReminderCheck(){
+ if(localStorage.getItem('weeklyReminder')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
+ let now=new Date(),sat=new Date(now);sat.setHours(10,0,0,0);
+ let days=(6-now.getDay()+7)%7;if(days===0&&now>=sat)sat.setDate(sat.getDate()+7);else sat.setDate(sat.getDate()+days);
+ let last=localStorage.getItem('lastWeeklyReminder'),key=sat.toISOString().slice(0,10);
+ // A lightweight in-app check; browsers do not guarantee background delivery for a closed PWA.
+ if(now.getDay()===6&&now.getHours()>=9&&last!==now.toISOString().slice(0,10)){
+  new Notification('Moje Inwestycje',{body:'Pamiętaj o zaplanowanej wpłacie 200 zł. Zapisz ją po wykonaniu.'});
+  localStorage.setItem('lastWeeklyReminder',now.toISOString().slice(0,10));
+ }
+}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='moje-inwestycje-kopia.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.assets||!x.transactions)throw 0;db=x;save();toast('Przywrócono kopię.')}catch{toast('Nieprawidłowy plik kopii.')}};r.readAsText(f)}
+function exportCSV(){let rows=[['data','typ','kwota_PLN','notatka'],...db.transactions.map(t=>[t.date,t.type,t.amount,t.note||''])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='historia-inwestycji.csv';a.click();URL.revokeObjectURL(a.href)}
+function resetAll(){if(confirm('Na pewno usunąć wszystkie aktywa, wpłaty i operacje? Najpierw pobierz kopię zapasową.')){localStorage.removeItem(KEY);db={assets:[],transactions:[],snapshots:[],cash:0};save();toast('Dane usunięte.')}}
+document.getElementById('tDate').value=new Date().toISOString().slice(0,10);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+document.getElementById('connection').textContent=navigator.onLine?'Online':'Offline';window.addEventListener('online',()=>document.getElementById('connection').textContent='Online');window.addEventListener('offline',()=>document.getElementById('connection').textContent='Offline');
+render();
+scheduleReminderCheck();
+setInterval(()=>{scheduleReminderCheck();if(navigator.onLine && document.visibilityState==='visible' && db.assets.some(a=>a.source!=='manual'))refreshPrices().catch(()=>{});},30*60*1000);
+</script>
+</body></html>

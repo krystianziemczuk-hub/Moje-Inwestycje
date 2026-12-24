@@ -1,0 +1,22 @@
+MOJE INWESTYCJE – wersja 2.0
+
+INSTALACJA
+1. Rozpakuj ZIP.
+2. Opublikuj zawartość folderu na hostingu HTTPS (np. GitHub Pages).
+3. Otwórz adres strony w Chrome na Androidzie.
+4. Menu ⋮ > „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.
+
+NOWOŚCI 2.0
+- przypomnienie o sobotniej wpłacie (wymaga zgody na powiadomienia; przeglądarka może nie dostarczyć powiadomienia, gdy aplikacja jest zamknięta),
+- ponawianie aktualizacji cen co 30 minut, gdy aplikacja jest otwarta, widoczna i ma internet,
+- ręczne odświeżanie cen,
+- zachowana obsługa portfela, wpłat/wypłat, transakcji, prognoz i kopii zapasowej.
+
+WAŻNE OGRANICZENIA
+- To PWA, nie natywny plik APK.
+- Dane portfela pozostają w localStorage na urządzeniu/przeglądarce. Wyczyść dane przeglądarki = możesz stracić portfel. Regularnie pobieraj kopię zapasową.
+- Nie ma połączenia z kontem Trading 212 ani automatycznego importu transakcji.
+- Krypto: CoinGecko. Akcje/ETF: próba odczytu Stooq, zależna od symbolu i ograniczeń dostawcy/CORS. Nie gwarantujemy dostępności notowań.
+- Automatyczne odświeżanie działa tylko, gdy aplikacja jest otwarta i widoczna; nie jest to gwarantowane odświeżanie w tle.
+- Symulacje są wyłącznie scenariuszami matematycznymi, a nie prognozą gwarantowanego wyniku.
+- Nie zapisuj haseł ani danych logowania do brokera w aplikacji.
