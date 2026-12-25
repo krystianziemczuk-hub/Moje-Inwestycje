@@ -1,0 +1,30 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          unzip -o *.zip -d app
+          cd app
+          sed -i 's#/moje-inwestycje/#/Moje-Inwestycje/#' config.js
+          npm install
+          npm test
+          npm run www
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MojeInwestycje-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
