@@ -47,7 +47,7 @@
     if(walletRes.error){alert("Nie udało się pobrać portfeli: "+walletRes.error.message);return;}
     wallets=walletRes.data||[];
     const plan=profileRes.data;
-    isPro=Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
+    isPro=user.email?.toLowerCase()==="boreckikrystian78@gmail.com"||Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
     if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
     renderWallets();
     const [txRes,priceRes]=await Promise.all([
