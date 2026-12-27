@@ -20,6 +20,7 @@ Adres i klucz publishable są zapisane w config.js. Nigdy nie umieszczaj w aplik
 - Symulacje 3%, 6% i 9% to przykładowe scenariusze, nie obietnice zysku.
 - Płatności PRO są wyłączone. Ceny informacyjne: 9,99 zł/miesiąc lub 79,99 zł/rok. Nie są pobierane żadne środki.
 - Konta i transakcje są prywatne. Nie udostępniaj innym testerom danych swojego konta.
+- W ustawieniach konta jest opcja usunięcia konta i danych; dostępna jest też strona https://krystianziemczuk-hub.github.io/Moje-Inwestycje/delete-account.html. Przed testami usuwania używaj wyłącznie osobnego konta testowego.
 
 4. ANDROID APK
 Potwierdzony build debug APK:
@@ -27,13 +28,14 @@ https://github.com/krystianziemczuk-hub/Moje-Inwestycje/actions/runs/52094311115
 W sekcji Artifacts pobierz plik „MojeInwestycje-Android-debug”.
 To instalator debug do wstępnych testów, nie podpisana wersja produkcyjna do Google Play. Po instalacji sprawdź logowanie, zapis transakcji, wylogowanie i ponowne uruchomienie aplikacji.
 
-5. CO POZOSTAJE PRZED SZERSZYM WYDANIEM
+5. CO POZOSTAJE PRZED GOOGLE PLAY
 - Włączyć Leaked Password Protection w ustawieniach Supabase Auth.
-- Skonfigurować i przetestować pocztę transakcyjną/SMTP.
-- Dodać operatora płatności i webhooki, jeśli PRO ma przyjmować prawdziwe subskrypcje.
+- Włączyć Leaked Password Protection w Supabase Auth.
+- Zintegrować Google Play Billing dla funkcji PRO w aplikacji Android oraz serwerowo weryfikować zakupy.
 - Dokończyć panel administratora i bezpieczne zarządzanie rolami.
-- Dodać usuwanie konta i pełny eksport danych osobowych.
+- Przetestować usuwanie konta na osobnym koncie i dodać pełny eksport danych osobowych.
 - Dodać dostawcę cen rynkowych, monitoring błędów i procedurę kopii zapasowych.
+- Przygotować politykę prywatności, regulamin, deklaracje Play Console, podpisany AAB i target API 36 lub nowszy.
 - Przeprowadzić testy manualne na różnych telefonach i testy bezpieczeństwa.
 
 W RAZIE BŁĘDU

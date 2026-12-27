@@ -47,7 +47,7 @@
     if(walletRes.error){alert("Nie udało się pobrać portfeli: "+walletRes.error.message);return;}
     wallets=walletRes.data||[];
     const plan=profileRes.data;
-    isPro=Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
+    isPro=cfg.TESTER_MODE===true || Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
     if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
     renderWallets();
     const [txRes,priceRes]=await Promise.all([
@@ -57,7 +57,7 @@
     if(txRes.error){alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
     if(priceRes.error){console.warn("Nie udało się pobrać ręcznych wycen:",priceRes.error);}
     transactions=txRes.data||[];assetPrices=priceRes.data||[];goal=(goalRes.data||[])[0]||null;
-    $("planBadge").textContent=isPro?"PRO":"FREE";
+    $("planBadge").textContent=cfg.TESTER_MODE===true?"PRO • TESTY":(isPro?"PRO":"FREE");
     $("planBadge").classList.toggle("good",isPro);
     $("createWallet").disabled=!isPro;
     $("createWallet").textContent=isPro?"＋ Dodaj portfel":"Dostępne w PRO";
@@ -93,22 +93,55 @@
     chart.innerHTML=chartData.length?'<h3>Wartość pozycji według ręcznych wycen</h3>'+chartData.map(x=>'<div class="chart-row"><span>'+escapeHtml(x.name)+'</span><div class="chart-track"><i style="width:'+((max?x.value/max:0)*100).toFixed(1)+'%"></i></div><b>'+money(x.value)+'</b></div>').join(""):'<p class="tiny muted">Wykres pojawi się po zapisaniu ręcznych cen aktywów.</p>';
     $("priceForm").querySelector("button").disabled=!names.length;
   }
-  function renderAll(){
-    // Wartość portfela jest uproszczonym bilansem przepływów i transakcji.
-    // Bez aktualnych wycen rynkowych nie należy jej przedstawiać jako live valuation.
-    const deposits=transactions.filter(t=>t.type==="deposit").reduce((s,t)=>s+Number(t.amount),0);
-    const withdrawals=transactions.filter(t=>t.type==="withdrawal").reduce((s,t)=>s+Number(t.amount),0);
-    const buy=transactions.filter(t=>t.type==="buy").reduce((s,t)=>s+Number(t.amount)+Number(t.fee||0),0);
-    const sell=transactions.filter(t=>t.type==="sell").reduce((s,t)=>s+Number(t.amount)-Number(t.fee||0),0);
-    const dividends=transactions.filter(t=>t.type==="dividend").reduce((s,t)=>s+Number(t.amount)-Number(t.fee||0),0);
+  function calculatePortfolioSummary(){
+    const sum=(type,selector)=>transactions.filter(t=>t.type===type).reduce((total,t)=>total+selector(t),0);
+    const deposits=sum("deposit",t=>Number(t.amount)||0);
+    const withdrawals=sum("withdrawal",t=>Number(t.amount)||0);
+    const purchases=sum("buy",t=>(Number(t.amount)||0)+(Number(t.fee)||0));
+    const sales=sum("sell",t=>(Number(t.amount)||0)-(Number(t.fee)||0));
+    const dividends=sum("dividend",t=>(Number(t.amount)||0)-(Number(t.fee)||0));
     const netCapital=deposits-withdrawals;
-    const cashBalance=netCapital-buy+sell+dividends;
-    $("totalValue").textContent=money(cashBalance);
-    $("netCapital").textContent=money(netCapital);
-    $("profitLoss").textContent=money(buy);
-    $("profitPercent").textContent="Zakupy wraz z prowizjami";
-
-    $("assetCount").textContent=new Set(transactions.filter(t=>["buy","sell"].includes(t.type)).map(t=>t.asset_name)).size;
+    const cashBalance=netCapital-purchases+sales+dividends;
+    const positions=new Map(),incompleteAssets=new Set();
+    const ordered=[...transactions].sort((a,b)=>String(a.transaction_date||"").localeCompare(String(b.transaction_date||"")));
+    for(const t of ordered){
+      if(!["buy","sell"].includes(t.type))continue;
+      const name=String(t.asset_name||"");
+      const quantity=Number(t.quantity);
+      if(!Number.isFinite(quantity)||quantity<=0){incompleteAssets.add(name);continue;}
+      const p=positions.get(name)||{quantity:0,cost:0};
+      const amount=Number(t.amount)||0,fee=Number(t.fee)||0;
+      if(t.type==="buy"){p.quantity+=quantity;p.cost+=amount+fee;}
+      else if(p.quantity>0){
+        const avg=p.cost/p.quantity,used=Math.min(quantity,p.quantity);
+        p.cost=Math.max(0,p.cost-avg*used);p.quantity=Math.max(0,p.quantity-used);
+        if(quantity>used+1e-8)incompleteAssets.add(name);
+      }else incompleteAssets.add(name);
+      positions.set(name,p);
+    }
+    let marketValue=0,openPositions=0;
+    for(const [name,p] of positions){
+      if(p.quantity<=1e-8)continue;
+      openPositions++;
+      const quote=assetPrices.find(x=>x.asset_name===name);
+      const price=quote?Number(quote.price):NaN;
+      if(!Number.isFinite(price)||price<=0)incompleteAssets.add(name);
+      else marketValue+=p.quantity*price;
+    }
+    const complete=incompleteAssets.size===0;
+    const totalValue=cashBalance+marketValue;
+    const profitLoss=complete?totalValue-netCapital:null;
+    return {netCapital,totalValue,profitLoss,openPositions,complete,incompleteCount:incompleteAssets.size};
+  }
+  function renderAll(){
+    const summary=calculatePortfolioSummary();
+    $("totalValue").textContent=summary.complete?money(summary.totalValue):"Uzupełnij wyceny";
+    $("netCapital").textContent=money(summary.netCapital);
+    $("profitLoss").textContent=summary.complete?money(summary.profitLoss):"—";
+    $("profitPercent").textContent=summary.complete
+      ?(summary.netCapital!==0?"Wynik: "+(summary.profitLoss/Math.abs(summary.netCapital)*100).toFixed(2).replace(".",",")+"%":"Wynik orientacyjny")
+      :"Brak pełnych danych dla "+summary.incompleteCount+" aktywów";
+    $("assetCount").textContent=summary.openPositions;
     renderTransactions();renderRecent();renderGoal();renderHoldings();
   }
   function typeLabel(t){return ({buy:"Kupno",sell:"Sprzedaż",deposit:"Wpłata",withdrawal:"Wypłata",dividend:"Dywidenda"})[t]||t;}
@@ -230,6 +263,23 @@
     w.document.close();
   });
   $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut();user=null;transactions=[];showAuth();});
+  $("deleteAccount").addEventListener("click",async()=>{
+    if(!user||!client)return;
+    const confirmed=confirm("Czy na pewno chcesz trwale usunąć konto oraz wszystkie zapisane portfele, transakcje, cele i ręczne wyceny? Tej operacji nie można cofnąć.");
+    if(!confirmed)return;
+    const button=$("deleteAccount");button.disabled=true;button.textContent="Usuwanie konta…";
+    try{
+      const {error}=await client.functions.invoke("delete-account",{method:"POST"});
+      if(error)throw error;
+      await client.auth.signOut({scope:"local"});
+      user=null;transactions=[];wallets=[];assetPrices=[];showAuth();
+      message("Konto i powiązane dane zostały usunięte.");
+    }catch(err){
+      alert("Nie udało się usunąć konta: "+(err.message||"Spróbuj ponownie lub skontaktuj się z pomocą."));
+    }finally{
+      button.disabled=false;button.textContent="Usuń moje konto i dane";
+    }
+  });
   $("addTransaction").addEventListener("click",()=>$("transactionPanel").scrollIntoView({behavior:"smooth"}));
   $("addTransactionTop").addEventListener("click",()=>{showPage("portfolio");$("transactionPanel").scrollIntoView({behavior:"smooth"});});
   $("cancelTransaction").addEventListener("click",()=>$("transactionForm").reset());

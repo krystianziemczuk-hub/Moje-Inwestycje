@@ -3,6 +3,8 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("index.html", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
+const deletionPage = fs.readFileSync("delete-account.html", "utf8");
+const deletionFunction = fs.readFileSync("supabase/functions/delete-account/index.ts", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
 new vm.Script(app, { filename: "app.js" });
 
@@ -16,7 +18,10 @@ if (missing.length) throw new Error("Missing HTML ids: " + missing.join(", "));
 
 const icon = manifest.icons?.[0]?.src;
 if (!icon || !fs.existsSync(icon.replace(/^\.\//, ""))) throw new Error("PWA icon is missing.");
-for (const file of ["styles.css", "config.js", "sw.js", "assets/icon.svg"]) {
+if (!html.includes('id="deleteAccount"')) throw new Error("In-app account deletion control is missing.");
+if (!deletionPage.includes('id="deleteButton"') || !deletionPage.includes("delete-account")) throw new Error("External account deletion page is incomplete.");
+if (!deletionFunction.includes("admin.auth.getUser(token)") || !deletionFunction.includes("admin.auth.admin.deleteUser(user.id)")) throw new Error("Account deletion function must verify the caller and delete only that caller.");
+for (const file of ["styles.css", "config.js", "sw.js", "assets/icon.svg", "delete-account.html", "supabase/functions/delete-account/index.ts"]) {
   if (!fs.existsSync(file)) throw new Error("Required app file is missing: " + file);
 }
 const config = fs.readFileSync("config.js", "utf8");

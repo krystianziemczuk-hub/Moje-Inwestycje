@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: node --check app.js
+      - name: Run application smoke tests
+        run: node scripts/test.mjs
       - name: Validate PWA manifest and referenced elements
         run: |
           node --input-type=module <<'NODE'
@@ -30,7 +32,7 @@ jobs:
           if (duplicates.length) throw new Error('Duplicate HTML ids: ' + duplicates.join(', '));
           const missing = [...new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]).filter(id => !ids.includes(id)))];
           if (missing.length) throw new Error('Missing HTML elements: ' + missing.join(', '));
-          for (const asset of [manifest.icons?.[0]?.src, './app.js', './styles.css', './config.js', './sw.js']) {
+          for (const asset of [manifest.icons?.[0]?.src, './app.js', './styles.css', './config.js', './sw.js', './delete-account.html']) {
             if (!asset || !fs.existsSync(asset.replace(/^\.\//, ''))) throw new Error('Missing asset: ' + asset);
           }
           console.log('HTML ids, manifest and PWA assets are valid.');

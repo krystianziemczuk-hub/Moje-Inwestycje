@@ -1,6 +1,6 @@
-# Moje Inwestycje — etap przygotowania wersji dla testerów
+# Moje Inwestycje — przygotowanie do Google Play
 
-Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przygotowywany do kontrolowanych testów; nie jest jeszcze wydaniem komercyjnym ani produkcyjnym.
+Aplikacja PWA/Android oparta na Supabase Auth i PostgreSQL. Obecny build jest nadal wydaniem przedpremierowym; nie jest podpisanym wydaniem produkcyjnym ani gotowym pakietem do Google Play.
 
 ## Funkcje dostępne w kodzie
 - Rejestracja i logowanie e-mail/hasło przez Supabase.
@@ -9,7 +9,7 @@ Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przygotowywany 
 - Ręczne transakcje: kupno, sprzedaż, wpłata, wypłata, dywidenda.
 - Jeden portfel w FREE; dodatkowe portfele po aktywacji PRO.
 - Cele oszczędnościowe.
-- Ręczne ceny aktywów, średni koszt pozycji i orientacyjny wynik niezrealizowany.
+- Ręczne ceny aktywów, średni koszt pozycji, orientacyjna wartość portfela i wynik; niepełna wycena jest sygnalizowana zamiast prezentowania fałszywej sumy.
 - Akademia inwestowania.
 - Eksport CSV; import CSV w PRO.
 - Raport do wydruku / „Zapisz jako PDF” w przeglądarce.
@@ -20,7 +20,7 @@ Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przygotowywany 
 - FREE: jeden portfel, ręczne operacje, cele, edukacja, podstawowa ewidencja i ręczne wyceny.
 - PRO: wiele portfeli, symulacje, raporty miesięczne, import CSV i eksport raportu do PDF.
 - Cena docelowa: 9,99 zł/miesiąc lub 79,99 zł/rok.
-- Płatności nie są aktywne. Samo wyświetlenie ceny ani status profilu nie pobiera pieniędzy.
+- Płatności nie są aktywne. Dla Androida sprzedawanego w Google Play PRO wymaga integracji Google Play Billing (z uwzględnieniem ewentualnych wyjątków programu).
 
 ## Testy wykonane
 - Parsowanie składni JavaScript aplikacji — OK.
@@ -35,7 +35,10 @@ Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przygotowywany 
 - Test odczytu własnego profilu i portfela przez authenticated — OK.
 - Test ograniczenia FREE do jednego portfela — zablokowany prawidłowo po stronie bazy.
 - Test wywołania symulacji PRO na koncie FREE — zablokowany prawidłowo.
-- GitHub Actions: dwa niezależne buildy Android APK zakończone sukcesem; artefakt „MojeInwestycje-Android-debug” został przesłany.
+- GitHub Actions: dwa niezależne buildy Android debug APK zakończone sukcesem.
+- Logowanie i wysyłka potwierdzeń e-mail — właściciel aplikacji potwierdził działanie po konfiguracji Brevo SMTP.
+- Dodano serwerową funkcję usuwania własnego konta (weryfikacja tokenu, bez przyjmowania ID użytkownika od klienta) oraz ekran w aplikacji i publiczną stronę; pełny test usunięcia na osobnym koncie pozostaje do wykonania.
+- PR #1: poprawa obliczania wartości i wyniku portfela; walidacja CI dla pierwszego commita PR zakończyła się sukcesem.
 - Advisor Supabase: pozostało ostrzeżenie o wyłączonej ochronie przed wyciekłymi hasłami.
 
 ## Artefakt Android dla testerów
@@ -44,15 +47,17 @@ https://github.com/krystianziemczuk-hub/Moje-Inwestycje/actions/runs/52094311115
 W szczegółach przebiegu otwórz sekcję Artifacts i pobierz „MojeInwestycje-Android-debug”.
 Jest to debug APK do wstępnych testów, nie podpisany release do Google Play. Sam sukces kompilacji nie zastępuje testu instalacji i działania na fizycznym telefonie.
 
-## Rzeczy wymagające dalszej pracy przed wydaniem dla szerszej grupy testerów
-1. W Supabase Auth włączyć Leaked Password Protection i sprawdzić konfigurację e-mail / SMTP oraz redirect URL dla odzyskiwania hasła.
-2. Uruchomić testy interaktywne na prawdziwych kontach testowych: rejestracja, potwierdzenie e-mail, logowanie, reset hasła, transakcje, wyceny, portfele, import i eksport.
-3. Dodać i skonfigurować operatora płatności (np. Stripe): klucze testowe, webhook, checkout i portal klienta. Do tego czasu PRO należy aktywować wyłącznie w kontrolowanym środowisku testowym.
+## Rzeczy wymagające dalszej pracy przed Google Play
+1. W Supabase Auth włączyć Leaked Password Protection.
+2. Przetestować pełny proces usuwania konta na osobnym koncie testowym oraz wszystkie przepływy: rejestracja, potwierdzenie e-mail, reset hasła, transakcje, wyceny, portfele, import i eksport.
+3. Wdrożyć Google Play Billing dla Androida i serwerową weryfikację zakupów/subskrypcji. Dla wersji web można osobno rozważyć operatora płatności.
 4. Dokończyć panel administratora i bezpieczne zarządzanie rolami.
-5. Dodać bezpieczne usuwanie konta i pełny eksport danych osobowych.
+5. Uzupełnić pełny eksport danych osobowych i przygotować politykę prywatności oraz regulamin z prawdziwymi danymi operatora.
 6. Skonfigurować dostawcę cen rynkowych, limity API i znaczniki czasu aktualizacji; obecne wyceny są ręczne.
 7. Dodać testy automatyczne przepływów użytkownika, monitorowanie błędów i procedurę kopii zapasowych / odtwarzania.
-8. Przetestować instalację APK na rzeczywistych telefonach i sprawdzić działanie wszystkich kluczowych przepływów.
+8. Przygotować podpisany Android App Bundle (AAB), target API 37 (Capacitor 9) lub wyższy, materiały sklepu i deklaracje Play Console; przetestować instalację na rzeczywistych telefonach.
+
+Szczegółowy audyt i checklista: [docs/GOOGLE-PLAY-CHECKLIST-PL.md](docs/GOOGLE-PLAY-CHECKLIST-PL.md). Strona usuwania konta: [delete-account.html](delete-account.html).
 
 ## Ważne
 Nie dodawaj klucza secret/service_role do plików frontendu. Klucz publishable w `config.js` jest przeznaczony do klienta i musi być chroniony politykami RLS. Nie traktuj symulacji jako prognozy ani gwarancji zysku.
