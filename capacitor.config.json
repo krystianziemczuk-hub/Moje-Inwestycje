@@ -1,0 +1,8 @@
+{
+  "appId": "pl.mojeinwestycje.app",
+  "appName": "Moje Inwestycje",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
