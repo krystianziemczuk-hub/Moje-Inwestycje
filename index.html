@@ -46,7 +46,15 @@
             <label class="field">Adres e-mail<input id="email" type="email" autocomplete="email" required placeholder="adres@email.pl"></label>
             <label class="field">Hasło<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Minimum 8 znaków"></label>
             <button id="authSubmit" class="button button-primary full" type="submit">Zaloguj się</button>
+            <button id="forgotPassword" class="text-button full" type="button">Nie pamiętasz hasła?</button>
             <p id="authMessage" class="form-message" aria-live="polite"></p>
+          </form>
+          <form id="recoveryForm" class="hidden">
+            <h2>Ustaw nowe hasło</h2>
+            <p class="muted">Wpisz nowe hasło do swojego konta.</p>
+            <label class="field">Nowe hasło<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Minimum 8 znaków"></label>
+            <button class="button button-primary full" type="submit">Zapisz nowe hasło</button>
+            <p id="recoveryMessage" class="form-message" aria-live="polite"></p>
           </form>
           <p class="tiny muted">Utworzenie konta oznacza akceptację regulaminu i polityki prywatności (dokumenty należy uzupełnić przed publicznym uruchomieniem).</p>
         </div>
