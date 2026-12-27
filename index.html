@@ -68,6 +68,7 @@
         <nav class="tabs" aria-label="Nawigacja">
           <button class="nav-tab active" data-page="dashboard">Pulpit</button>
           <button class="nav-tab" data-page="portfolio">Portfel</button>
+          <button class="nav-tab" data-page="analysis">Analizy PRO</button>
           <button class="nav-tab" data-page="plan">Mój plan</button>
           <button class="nav-tab" data-page="academy">Akademia</button>
           <button class="nav-tab" data-page="reports">Raporty</button>
@@ -96,6 +97,10 @@
 
         <section id="page-portfolio" class="page">
           <div class="section-heading"><div><h2>Mój portfel</h2><p class="muted">Dodawaj zakupy, sprzedaże i wpłaty.</p></div><button id="addTransaction" class="button button-primary">＋ Dodaj operację</button></div>
+          <div class="panel wallet-toolbar">
+            <label class="field">Aktywny portfel<select id="walletSelect"></select></label>
+            <div class="form-actions"><input id="newWalletName" maxlength="60" placeholder="Nazwa nowego portfela"><button id="createWallet" class="button button-outline" type="button">Dodaj portfel PRO</button></div>
+          </div>
           <div class="panel">
             <div class="table-wrap"><table><thead><tr><th>Data</th><th>Typ</th><th>Aktywo / opis</th><th>Ilość</th><th>Kwota</th><th></th></tr></thead><tbody id="transactionsTable"><tr><td colspan="6" class="empty-state">Brak operacji.</td></tr></tbody></table></div>
           </div>
@@ -110,6 +115,38 @@
               <label class="field">Prowizja (PLN)<input id="txFee" type="number" min="0" step="0.01" value="0"></label>
               <div class="form-actions"><button class="button button-primary" type="submit">Zapisz operację</button><button id="cancelTransaction" class="button button-ghost" type="button">Wyczyść</button></div>
             </form>
+          </div>
+        </section>
+
+        
+        <section id="page-analysis" class="page">
+          <div class="section-heading"><div><h2>Analizy i narzędzia PRO</h2><p class="muted">Scenariusze matematyczne i raporty na podstawie zapisanych operacji.</p></div><span id="planBadge" class="status-pill">FREE</span></div>
+          <div class="content-grid">
+            <article class="panel">
+              <h2>Symulator regularnego inwestowania</h2>
+              <p class="muted">Scenariusze 3%, 6% i 9% rocznie. To założenia, nie prognozy ani gwarancja.</p>
+              <form id="simulationForm" class="stack-form">
+                <label class="field">Kapitał początkowy (PLN)<input id="simStart" type="number" min="0" step="0.01" value="1000"></label>
+                <label class="field">Miesięczna wpłata (PLN)<input id="simMonthly" type="number" min="0" step="0.01" value="200"></label>
+                <label class="field">Okres (lata)<input id="simYears" type="number" min="1" max="20" step="1" value="10"></label>
+                <button class="button button-primary" type="submit">Oblicz scenariusze</button>
+              </form>
+              <div id="simulationResults" class="empty-state">Dostępne w planie PRO.</div>
+            </article>
+            <article class="panel">
+              <h2>Raport miesięczny PRO</h2>
+              <p class="muted">Podsumowanie wpłat, zakupów, sprzedaży, dywidend i prowizji.</p>
+              <button id="loadMonthlyReport" class="button button-outline">Generuj raport</button>
+              <div id="monthlyReport" class="empty-state">Raport dostępny w planie PRO.</div>
+            </article>
+          </div>
+          <div class="panel">
+            <h2>Wybierz PRO</h2>
+            <div class="stat-grid">
+              <article class="stat-card"><span>PRO miesięczny</span><strong>9,99 zł</strong><small>miesięcznie</small></article>
+              <article class="stat-card"><span>PRO roczny</span><strong>79,99 zł</strong><small>rocznie</small></article>
+            </div>
+            <p class="notice">Płatności są obecnie wyłączone. Subskrypcja nie zostanie aktywowana bez skonfigurowanego i przetestowanego operatora płatności.</p>
           </div>
         </section>
 
@@ -148,7 +185,7 @@
         <section id="page-reports" class="page">
           <div class="section-heading"><div><h2>Raporty</h2><p class="muted">Pobierz swoją historię i zachowaj kopię danych.</p></div></div>
           <div class="content-grid">
-            <article class="panel"><h2>Eksport operacji</h2><p class="muted">Pobierz historię transakcji w formacie CSV, np. do arkusza kalkulacyjnego.</p><button id="exportCsv" class="button button-primary">Pobierz CSV</button></article>
+            <article class="panel"><h2>Eksport operacji</h2><p class="muted">Pobierz historię transakcji w formacie CSV, np. do arkusza kalkulacyjnego.</p><button id="exportCsv" class="button button-primary">Pobierz CSV</button><button id="importCsvButton" class="button button-outline">Importuj CSV</button><input id="importCsvFile" type="file" accept=".csv,text/csv" class="hidden"><p class="tiny muted">Import wymaga nagłówków: data;typ;aktywo_opis;kwota_PLN;ilosc;prowizja_PLN.</p><button id="printReport" class="button button-outline">Raport / Zapisz jako PDF</button></article>
             <article class="panel"><h2>Twoje konto</h2><p id="accountEmail" class="muted"></p><p class="tiny muted">Twoje dane są przypisane do konta. Nie udostępniaj nikomu hasła ani kluczy dostępu.</p></article>
           </div>
         </section>
