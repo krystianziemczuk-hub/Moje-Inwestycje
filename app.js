@@ -81,12 +81,16 @@
       positions.set(t.asset_name,p);
     }
     const body=$("holdingsTable");
+    const chartData=[];
     const rows=[...positions.entries()].filter(([,p])=>p.quantity>0.000000001).map(([name,p])=>{
       const price=assetPrices.find(x=>x.asset_name===name);const current=price?Number(price.price):null;
       const value=current===null?null:current*p.quantity;const pnl=value===null?null:value-p.cost+p.realized;
+      if(value!==null)chartData.push({name,value});
       return "<tr><td>"+escapeHtml(name)+"</td><td>"+p.quantity.toLocaleString("pl-PL",{maximumFractionDigits:8})+"</td><td>"+money(p.cost/p.quantity)+"</td><td>"+(current===null?"—":money(current))+"</td><td>"+(value===null?"—":money(value))+"</td><td>"+(pnl===null?"—":money(pnl))+"</td></tr>";
     });
     body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="6" class="empty-state">Brak otwartych pozycji z podaną ilością.</td></tr>';
+    const chart=$("holdingsChart"),max=Math.max(0,...chartData.map(x=>x.value));
+    chart.innerHTML=chartData.length?'<h3>Wartość pozycji według ręcznych wycen</h3>'+chartData.map(x=>'<div class="chart-row"><span>'+escapeHtml(x.name)+'</span><div class="chart-track"><i style="width:'+((max?x.value/max:0)*100).toFixed(1)+'%"></i></div><b>'+money(x.value)+'</b></div>').join(""):'<p class="tiny muted">Wykres pojawi się po zapisaniu ręcznych cen aktywów.</p>';
     $("priceForm").querySelector("button").disabled=!names.length;
   }
   function renderAll(){
