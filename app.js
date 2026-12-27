@@ -47,7 +47,7 @@
     if(walletRes.error){alert("Nie udało się pobrać portfeli: "+walletRes.error.message);return;}
     wallets=walletRes.data||[];
     const plan=profileRes.data;
-    isPro=Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
+    isPro=cfg.TESTER_MODE===true || Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
     if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
     renderWallets();
     const [txRes,priceRes]=await Promise.all([
@@ -57,7 +57,7 @@
     if(txRes.error){alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
     if(priceRes.error){console.warn("Nie udało się pobrać ręcznych wycen:",priceRes.error);}
     transactions=txRes.data||[];assetPrices=priceRes.data||[];goal=(goalRes.data||[])[0]||null;
-    $("planBadge").textContent=isPro?"PRO":"FREE";
+    $("planBadge").textContent=cfg.TESTER_MODE===true?"PRO • TESTY":(isPro?"PRO":"FREE");
     $("planBadge").classList.toggle("good",isPro);
     $("createWallet").disabled=!isPro;
     $("createWallet").textContent=isPro?"＋ Dodaj portfel":"Dostępne w PRO";
