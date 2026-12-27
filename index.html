@@ -149,13 +149,20 @@
               <div id="monthlyReport" class="empty-state">Raport dostępny w planie PRO.</div>
             </article>
           </div>
-          <div class="panel">
-            <h2>Wybierz PRO</h2>
+          <div class="panel pro-offer">
+            <div class="panel-heading"><div><h2>Wypróbuj Moje Inwestycje PRO</h2><p class="muted">Promocja dla testerów – 14 dni pełnego dostępu za 0,00 zł.</p></div><span class="status-pill good">14 DNI GRATIS</span></div>
             <div class="stat-grid">
-              <article class="stat-card"><span>PRO miesięczny</span><strong>9,99 zł</strong><small>miesięcznie</small></article>
-              <article class="stat-card"><span>PRO roczny</span><strong>79,99 zł</strong><small>rocznie</small></article>
+              <article class="stat-card">
+                <span>PRO miesięczny</span><strong>0,00 zł</strong><small><s>9,99 zł / miesiąc</s> · testowy dostęp 14 dni</small>
+                <button class="button button-primary full" type="button" data-pro-trial="monthly">Aktywuj PRO za 0,00 zł</button>
+              </article>
+              <article class="stat-card">
+                <span>PRO roczny</span><strong>0,00 zł</strong><small><s>79,99 zł / rok</s> · testowy dostęp 14 dni</small>
+                <button class="button button-primary full" type="button" data-pro-trial="yearly">Aktywuj PRO za 0,00 zł</button>
+              </article>
             </div>
-            <p class="notice"><b>Program testowy:</b> wszystkie funkcje PRO są teraz bezpłatne dla testerów. Nie pobieramy żadnych opłat ani nie uruchamiamy subskrypcji. Cennik 9,99 zł / 79,99 zł jest wyłącznie planowany na przyszłość.</p>
+            <p id="proTrialStatus" class="notice" aria-live="polite">Sprawdzanie statusu promocji…</p>
+            <p class="tiny muted">To fikcyjny zakup testowy. Nie pobieramy pieniędzy, nie zapisujemy metody płatności i nie odnawiamy subskrypcji. Po 14 dniach konto automatycznie wraca do Free. Promocję można wykorzystać tylko raz na konto.</p>
           </div>
         </section>
 
