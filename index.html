@@ -102,6 +102,15 @@
             <div class="form-actions"><input id="newWalletName" maxlength="60" placeholder="Nazwa nowego portfela"><button id="createWallet" class="button button-outline" type="button">Dodaj portfel PRO</button></div>
           </div>
           <div class="panel">
+            <div class="panel-heading"><div><h2>Aktywa i wycena</h2><p class="muted">Wpisuj aktualne ceny ręcznie. Wyceny nie są pobierane automatycznie.</p></div></div>
+            <form id="priceForm" class="form-grid">
+              <label class="field">Aktywo<select id="priceAsset"></select></label>
+              <label class="field">Cena za 1 szt. (PLN)<input id="assetPrice" type="number" min="0.00000001" step="0.00000001" required placeholder="100,00"></label>
+              <div class="form-actions"><button class="button button-outline" type="submit">Zapisz wycenę</button></div>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>Aktywo</th><th>Ilość</th><th>Średni koszt</th><th>Cena ręczna</th><th>Wartość</th><th>Wynik</th></tr></thead><tbody id="holdingsTable"><tr><td colspan="6" class="empty-state">Dodaj zakup z ilością, aby zobaczyć aktywa.</td></tr></tbody></table></div>
+          </div>
+          <div class="panel">
             <div class="table-wrap"><table><thead><tr><th>Data</th><th>Typ</th><th>Aktywo / opis</th><th>Ilość</th><th>Kwota</th><th></th></tr></thead><tbody id="transactionsTable"><tr><td colspan="6" class="empty-state">Brak operacji.</td></tr></tbody></table></div>
           </div>
           <div class="panel form-panel" id="transactionPanel">
