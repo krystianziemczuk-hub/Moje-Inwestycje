@@ -3,7 +3,7 @@
   const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
   const $ = (id) => document.getElementById(id);
   const money = (n) => new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(Number(n)||0);
-  let client = null, user = null, transactions = [], goal = null, mode = "login";
+  let client = null, user = null, transactions = [], goal = null, mode = "login", wallets = [], activeWalletId = null, isPro = false;
   const today = new Date().toISOString().slice(0,10);
   $("txDate").value = today;
   const badge = $("connectionBadge");
@@ -39,13 +39,30 @@
     badge.textContent=configured?"Gotowe do logowania":"Wymaga konfiguracji";
   }
   async function loadData(){
-    const [txRes,goalRes]=await Promise.all([
-      client.from("transactions").select("*").order("transaction_date",{ascending:false}).limit(1000),
+    const [walletRes,profileRes,goalRes]=await Promise.all([
+      client.from("wallets").select("id,name,description,created_at").order("created_at",{ascending:true}),
+      client.from("profiles").select("plan,pro_until").eq("user_id",user.id).maybeSingle(),
       client.from("goals").select("*").order("created_at",{ascending:false}).limit(1)
     ]);
-    if(txRes.error){console.error(txRes.error);alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
+    if(walletRes.error){alert("Nie udało się pobrać portfeli: "+walletRes.error.message);return;}
+    wallets=walletRes.data||[];
+    const plan=profileRes.data;
+    isPro=Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
+    if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
+    renderWallets();
+    const txRes=await client.from("transactions").select("*").eq("wallet_id",activeWalletId||"00000000-0000-0000-0000-000000000000").order("transaction_date",{ascending:false}).limit(1000);
+    if(txRes.error){alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
     transactions=txRes.data||[];goal=(goalRes.data||[])[0]||null;
+    $("planBadge").textContent=isPro?"PRO":"FREE";
+    $("planBadge").classList.toggle("good",isPro);
+    $("createWallet").disabled=!isPro;
+    $("createWallet").textContent=isPro?"＋ Dodaj portfel":"Dostępne w PRO";
     renderAll();
+  }
+  function renderWallets(){
+    const select=$("walletSelect");if(!select)return;
+    select.innerHTML=wallets.map(w=>"<option value=\""+w.id+"\">"+escapeHtml(w.name)+"</option>").join("");
+    select.value=activeWalletId||"";select.disabled=wallets.length<2;
   }
   function renderAll(){
     // Wartość portfela jest uproszczonym bilansem przepływów i transakcji.
@@ -128,6 +145,52 @@
     $("recoveryForm").classList.add("hidden");$("authForm").classList.remove("hidden");
     setMode("login");
   });
+
+  $("walletSelect").addEventListener("change",async e=>{activeWalletId=e.target.value;await loadData();});
+  $("createWallet").addEventListener("click",async()=>{
+    if(!isPro){showPage("analysis");alert("Wiele portfeli jest dostępne w planie PRO.");return;}
+    const name=$("newWalletName").value.trim();if(!name){alert("Podaj nazwę portfela.");return;}
+    const {data,error}=await client.from("wallets").insert({user_id:user.id,name,description:""}).select("id").single();
+    if(error){alert("Nie udało się utworzyć portfela: "+error.message);return;}
+    activeWalletId=data.id;$("newWalletName").value="";await loadData();
+  });
+  $("simulationForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!isPro){$("simulationResults").textContent="Symulacje są dostępne w planie PRO.";return;}
+    const start_amount=Number($("simStart").value),monthly=Number($("simMonthly").value),years=Number($("simYears").value);
+    const {data,error}=await client.rpc("pro_simulation",{start_amount,monthly,years});
+    if(error){$("simulationResults").textContent="Nie udało się wykonać symulacji: "+error.message;return;}
+    $("simulationResults").innerHTML=(data||[]).map(r=>"<div class=\"transaction-row\"><div><b>"+escapeHtml(r.scenario)+"</b><small>Założona stopa: "+Number(r.rate)+"% rocznie</small></div><span class=\"amount\">"+money(r.value)+"</span></div>").join("")||"Brak wyników.";
+  });
+  $("loadMonthlyReport").addEventListener("click",async()=>{
+    if(!isPro){$("monthlyReport").textContent="Raport miesięczny jest dostępny w planie PRO.";return;}
+    const {data,error}=await client.rpc("pro_monthly_report");
+    if(error){$("monthlyReport").textContent="Nie udało się pobrać raportu: "+error.message;return;}
+    $("monthlyReport").innerHTML=(data||[]).map(r=>"<div class=\"transaction-row\"><div><b>"+escapeHtml(r.month)+"</b><small>Wpłaty "+money(r.deposits)+" · zakupy "+money(r.buys)+" · sprzedaż "+money(r.sells)+"</small></div><span class=\"amount\">Dywidendy "+money(r.dividends)+"<small>Opłaty "+money(r.fees)+"</small></span></div>").join("")||"Brak operacji w raporcie.";
+  });
+  $("importCsvButton").addEventListener("click",()=>{if(!isPro){alert("Import CSV jest dostępny w planie PRO.");return;}$("importCsvFile").click();});
+  $("importCsvFile").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{
+      const content=await file.text();const lines=content.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
+      if(lines.length<2)throw new Error("Plik nie zawiera operacji.");
+      const parseLine=line=>{const out=[];let v="",quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&quoted){v+='"';i++;}else if(c==='"')quoted=!quoted;else if((c===";"||c===",")&&!quoted){out.push(v);v="";}else v+=c;}out.push(v);return out;};
+      const headers=parseLine(lines[0]).map(x=>x.trim().toLowerCase());
+      const idx=k=>headers.indexOf(k);
+      const required=["data","typ","aktywo_opis","kwota_pln"];if(required.some(k=>idx(k)<0))throw new Error("Brak wymaganych kolumn: "+required.join(", "));
+      const rows=lines.slice(1).map(line=>{const c=parseLine(line);const amount=Number((c[idx("kwota_pln")]||"").replace(",", "."));const fee=idx("prowizja_pln")<0?0:Number((c[idx("prowizja_pln")]||"0").replace(",", "."));const quantity=idx("ilosc")<0||!c[idx("ilosc")]?null:Number(c[idx("ilosc")].replace(",", "."));return {user_id:user.id,wallet_id:activeWalletId,type:c[idx("typ")],asset_name:c[idx("aktywo_opis")],transaction_date:c[idx("data")],amount,fee,quantity};});
+      const allowed=["buy","sell","deposit","withdrawal","dividend"];
+      if(rows.some(r=>!allowed.includes(r.type)||!/^\d{4}-\d{2}-\d{2}$/.test(r.transaction_date)||!r.asset_name||r.asset_name.length>80||!Number.isFinite(r.amount)||r.amount<=0||!Number.isFinite(r.fee)||r.fee<0||(r.quantity!==null&&(!Number.isFinite(r.quantity)||r.quantity<0))))throw new Error("Plik zawiera nieprawidłowe dane. Sprawdź daty, typy i kwoty.");
+      const {error}=await client.from("transactions").insert(rows);
+      if(error)throw error;
+      alert("Zaimportowano "+rows.length+" operacji.");await loadData();
+    }catch(err){alert("Import nieudany: "+(err.message||"Nieznany błąd."));}finally{e.target.value="";}
+  });
+  $("printReport").addEventListener("click",()=>{
+    const rows=transactions.map(t=>"<tr><td>"+escapeHtml(t.transaction_date)+"</td><td>"+escapeHtml(typeLabel(t.type))+"</td><td>"+escapeHtml(t.asset_name)+"</td><td>"+money(t.amount)+"</td><td>"+money(t.fee)+"</td></tr>").join("");
+    const w=window.open("","_blank");if(!w){alert("Zezwól na wyskakujące okno, aby zapisać raport jako PDF.");return;}
+    w.document.write("<!doctype html><html lang=\"pl\"><meta charset=\"utf-8\"><title>Raport Moje Inwestycje</title><style>body{font:14px Arial;padding:28px;color:#172a23}h1{font-size:22px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style><h1>Moje Inwestycje – raport portfela</h1><p>Portfel: "+escapeHtml(wallets.find(x=>x.id===activeWalletId)?.name||"")+"</p><p>Wygenerowano: "+new Date().toLocaleString("pl-PL")+"</p><table><thead><tr><th>Data</th><th>Typ</th><th>Aktywo / opis</th><th>Kwota</th><th>Prowizja</th></tr></thead><tbody>"+rows+"</tbody></table><p>Raport ewidencyjny. Nie stanowi rekomendacji inwestycyjnej ani wyceny rynkowej.</p><script>window.onload=()=>window.print()<\/script></html>");
+    w.document.close();
+  });
   $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut();user=null;transactions=[];showAuth();});
   $("addTransaction").addEventListener("click",()=>$("transactionPanel").scrollIntoView({behavior:"smooth"}));
   $("addTransactionTop").addEventListener("click",()=>{showPage("portfolio");$("transactionPanel").scrollIntoView({behavior:"smooth"});});
@@ -136,7 +199,7 @@
     e.preventDefault();if(!client||!user)return;
     const type=$("txType").value,asset_name=$("txAsset").value.trim(),transaction_date=$("txDate").value,amount=Number($("txAmount").value),quantity=$("txQuantity").value===""?null:Number($("txQuantity").value),fee=Number($("txFee").value||0);
     if(!asset_name||!transaction_date||amount<=0||fee<0){alert("Sprawdź poprawność danych.");return;}
-    const {error}=await client.from("transactions").insert({user_id:user.id,type,asset_name,transaction_date,amount,quantity,fee});
+    const {error}=await client.from("transactions").insert({user_id:user.id,wallet_id:activeWalletId,type,asset_name,transaction_date,amount,quantity,fee});
     if(error){alert("Nie udało się zapisać: "+error.message);return;}
     $("transactionForm").reset();$("txDate").value=today;$("txFee").value="0";await loadData();
   });
