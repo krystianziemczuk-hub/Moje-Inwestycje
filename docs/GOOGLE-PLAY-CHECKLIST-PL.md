@@ -21,7 +21,7 @@ Stan audytu: 27.12.2026. Dokument roboczy; nie jest potwierdzeniem akceptacji pr
 - [ ] Zweryfikować typ konta dewelopera Play Console. Wymogi Google wskazują organizację dla części aplikacji finansowych; klasyfikacja tej aplikacji wymaga potwierdzenia na podstawie faktycznych funkcji.
 - [ ] W Androidzie wdrożyć Google Play Billing dla cyfrowych funkcji PRO. Stripe nie powinien być użyty jako metoda zakupu funkcji w aplikacji Play, chyba że spełniony jest konkretny wyjątek programu Google.
 - [ ] Przygotować podpisany Android App Bundle (AAB), bezpiecznie skonfigurować klucz upload/release i sekrety CI. Obecny pipeline buduje wyłącznie debug APK.
-- [ ] Potwierdzić targetSdk 36 lub wyższy dla nowej aplikacji przesyłanej po 31.08.2026.
+- [ ] Potwierdzić targetSdk 37 (zgodnie z Capacitor 9) lub wyższy dla nowej aplikacji przesyłanej po 31.08.2026.
 - [ ] Włączyć Supabase Leaked Password Protection.
 - [ ] Przeprowadzić testy funkcjonalne i bezpieczeństwa: rejestracja, reset hasła, usuwanie konta, izolacja użytkowników, transakcje, CSV, wiele portfeli, PRO, offline, różne rozmiary ekranów.
 - [ ] Skonfigurować monitoring błędów, kopie zapasowe i procedurę reagowania na incydenty.
