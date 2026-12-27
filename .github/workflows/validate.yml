@@ -1,0 +1,37 @@
+name: Validate Moje Inwestycje
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Validate PWA manifest and referenced elements
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const js = fs.readFileSync('app.js', 'utf8');
+          const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(m => m[1]);
+          const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+          if (duplicates.length) throw new Error('Duplicate HTML ids: ' + duplicates.join(', '));
+          const missing = [...new Set([...js.matchAll(/\\$\\("([^"]+)"\\)/g)].map(m => m[1]).filter(id => !ids.includes(id)))];
+          if (missing.length) throw new Error('Missing HTML elements: ' + missing.join(', '));
+          for (const asset of [manifest.icons?.[0]?.src, './app.js', './styles.css', './config.js', './sw.js']) {
+            if (!asset || !fs.existsSync(asset.replace(/^\\.\\//, ''))) throw new Error('Missing asset: ' + asset);
+          }
+          console.log('HTML ids, manifest and PWA assets are valid.');
+          NODE
