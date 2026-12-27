@@ -1,10 +1,10 @@
-MOJE INWESTYCJE — INSTRUKCJA TESTOWA
-=====================================
+MOJE INWESTYCJE — INSTRUKCJA DLA TESTERÓW
+===========================================
 
 1. APLIKACJA
 Repozytorium: https://github.com/krystianziemczuk-hub/Moje-Inwestycje
 Aplikacja używa Supabase projektu „Moje inwestycje”.
-Adres i klucz publishable są już zapisane w config.js. Klucz publishable jest przeznaczony do aplikacji publicznej; nigdy nie umieszczaj tu klucza secret/service_role.
+Adres i klucz publishable są zapisane w config.js. Nigdy nie umieszczaj w aplikacji klucza secret/service_role.
 
 2. CO MOŻNA TESTOWAĆ
 - Rejestrację, logowanie i odzyskiwanie hasła.
@@ -13,31 +13,28 @@ Adres i klucz publishable są już zapisane w config.js. Klucz publishable jest 
 - Ręczne ceny aktywów, średni koszt i orientacyjny wynik pozycji.
 - Eksport CSV.
 - W PRO: dodatkowe portfele, import CSV, symulacje, raport miesięczny i raport do wydruku/PDF.
-- Instalację jako PWA na Androidzie.
 
 3. WAŻNE ZASADY TESTÓW
 - Używaj wyłącznie danych testowych, nie podawaj haseł ani danych logowania do brokera.
 - Wyceny aktywów są ręczne; aplikacja nie pobiera jeszcze notowań giełdowych.
 - Symulacje 3%, 6% i 9% to przykładowe scenariusze, nie obietnice zysku.
 - Płatności PRO są wyłączone. Ceny informacyjne: 9,99 zł/miesiąc lub 79,99 zł/rok. Nie są pobierane żadne środki.
-- Konta i transakcje są prywatne. Nie próbuj udostępniać innym testerom danych swojego konta.
+- Konta i transakcje są prywatne. Nie udostępniaj innym testerom danych swojego konta.
 
-4. ODZYSKIWANIE HASŁA
-Na ekranie logowania wpisz e-mail, wybierz „Nie pamiętasz hasła?” i sprawdź wiadomość e-mail oraz SPAM. Redirect URL musi być dopuszczony w Supabase Authentication URL Configuration.
+4. ANDROID APK
+Potwierdzony build debug APK:
+https://github.com/krystianziemczuk-hub/Moje-Inwestycje/actions/runs/52094311115
+W sekcji Artifacts pobierz plik „MojeInwestycje-Android-debug”.
+To instalator debug do wstępnych testów, nie podpisana wersja produkcyjna do Google Play. Po instalacji sprawdź logowanie, zapis transakcji, wylogowanie i ponowne uruchomienie aplikacji.
 
-5. ANDROID APK
-APK buduje GitHub Actions z aktualnego kodu źródłowego. Po zakończeniu zadania „Android APK” plik znajduje się w artefaktach przebiegu Actions pod nazwą „MojeInwestycje-Android-debug”.
-To wersja debug dla testerów, nie podpisana wersja produkcyjna do Google Play.
-
-6. CO POZOSTAJE PRZED PUBLIKACJĄ
+5. CO POZOSTAJE PRZED SZERSZYM WYDANIEM
 - Włączyć Leaked Password Protection w ustawieniach Supabase Auth.
 - Skonfigurować i przetestować pocztę transakcyjną/SMTP.
-- Dodać operatora płatności, klucze testowe i webhooki; dopiero potem można bezpiecznie uruchomić subskrypcje.
+- Dodać operatora płatności i webhooki, jeśli PRO ma przyjmować prawdziwe subskrypcje.
 - Dokończyć panel administratora i bezpieczne zarządzanie rolami.
 - Dodać usuwanie konta i pełny eksport danych osobowych.
 - Dodać dostawcę cen rynkowych, monitoring błędów i procedurę kopii zapasowych.
 - Przeprowadzić testy manualne na różnych telefonach i testy bezpieczeństwa.
-- Przygotować podpisany release APK/AAB oraz politykę prywatności i regulamin.
 
 W RAZIE BŁĘDU
 Zapisz dokładny komunikat, model telefonu i ekran, na którym wystąpił problem. Nie wysyłaj nikomu hasła, tokenów ani kluczy API.
