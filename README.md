@@ -55,7 +55,7 @@ Jest to debug APK do wstępnych testów, nie podpisany release do Google Play. S
 5. Uzupełnić pełny eksport danych osobowych i przygotować politykę prywatności oraz regulamin z prawdziwymi danymi operatora.
 6. Skonfigurować dostawcę cen rynkowych, limity API i znaczniki czasu aktualizacji; obecne wyceny są ręczne.
 7. Dodać testy automatyczne przepływów użytkownika, monitorowanie błędów i procedurę kopii zapasowych / odtwarzania.
-8. Przygotować podpisany Android App Bundle (AAB), target API 36+, materiały sklepu i deklaracje Play Console; przetestować instalację na rzeczywistych telefonach.
+8. Przygotować podpisany Android App Bundle (AAB), target API 37 (Capacitor 9) lub wyższy, materiały sklepu i deklaracje Play Console; przetestować instalację na rzeczywistych telefonach.
 
 Szczegółowy audyt i checklista: [docs/GOOGLE-PLAY-CHECKLIST-PL.md](docs/GOOGLE-PLAY-CHECKLIST-PL.md). Strona usuwania konta: [delete-account.html](delete-account.html).
 
