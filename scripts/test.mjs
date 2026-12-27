@@ -1,0 +1,26 @@
+import fs from "node:fs";
+import vm from "node:vm";
+
+const html = fs.readFileSync("index.html", "utf8");
+const app = fs.readFileSync("app.js", "utf8");
+const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
+new vm.Script(app, { filename: "app.js" });
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+if (duplicates.length) throw new Error("Duplicate HTML ids: " + duplicates.join(", "));
+
+const used = [...new Set([...app.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]))];
+const missing = used.filter((id) => !ids.includes(id));
+if (missing.length) throw new Error("Missing HTML ids: " + missing.join(", "));
+
+const icon = manifest.icons?.[0]?.src;
+if (!icon || !fs.existsSync(icon.replace(/^\.\//, ""))) throw new Error("PWA icon is missing.");
+for (const file of ["styles.css", "config.js", "sw.js", "assets/icon.svg"]) {
+  if (!fs.existsSync(file)) throw new Error("Required app file is missing: " + file);
+}
+const config = fs.readFileSync("config.js", "utf8");
+if (/service_role|sb_secret_/i.test(config)) throw new Error("A server secret must never be shipped in config.js.");
+if (!config.includes("sb_publishable_")) throw new Error("Supabase publishable key is not configured.");
+
+console.log("PASS: JavaScript syntax, HTML ids, PWA manifest/assets and public-key safety.");
