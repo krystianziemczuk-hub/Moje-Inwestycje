@@ -263,6 +263,23 @@
     w.document.close();
   });
   $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut();user=null;transactions=[];showAuth();});
+  $("deleteAccount").addEventListener("click",async()=>{
+    if(!user||!client)return;
+    const confirmed=confirm("Czy na pewno chcesz trwale usunąć konto oraz wszystkie zapisane portfele, transakcje, cele i ręczne wyceny? Tej operacji nie można cofnąć.");
+    if(!confirmed)return;
+    const button=$("deleteAccount");button.disabled=true;button.textContent="Usuwanie konta…";
+    try{
+      const {error}=await client.functions.invoke("delete-account",{method:"POST"});
+      if(error)throw error;
+      await client.auth.signOut({scope:"local"});
+      user=null;transactions=[];wallets=[];assetPrices=[];showAuth();
+      message("Konto i powiązane dane zostały usunięte.");
+    }catch(err){
+      alert("Nie udało się usunąć konta: "+(err.message||"Spróbuj ponownie lub skontaktuj się z pomocą."));
+    }finally{
+      button.disabled=false;button.textContent="Usuń moje konto i dane";
+    }
+  });
   $("addTransaction").addEventListener("click",()=>$("transactionPanel").scrollIntoView({behavior:"smooth"}));
   $("addTransactionTop").addEventListener("click",()=>{showPage("portfolio");$("transactionPanel").scrollIntoView({behavior:"smooth"});});
   $("cancelTransaction").addEventListener("click",()=>$("transactionForm").reset());
