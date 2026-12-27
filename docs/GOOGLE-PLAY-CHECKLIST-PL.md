@@ -26,6 +26,7 @@ Stan audytu: 27.12.2026. Dokument roboczy; nie jest potwierdzeniem akceptacji pr
 - [ ] Przeprowadzić testy funkcjonalne i bezpieczeństwa: rejestracja, reset hasła, usuwanie konta, izolacja użytkowników, transakcje, CSV, wiele portfeli, PRO, offline, różne rozmiary ekranów.
 - [ ] Skonfigurować monitoring błędów, kopie zapasowe i procedurę reagowania na incydenty.
 - [ ] Przygotować ikonę, zrzuty ekranu, opis, kategorię, rating treści, adres strony usuwania konta i inne materiały sklepu.
+- [ ] Jeśli aplikacja będzie dystrybuowana w EOG/Wielkiej Brytanii, złożyć prawidłową deklarację statusu sprzedawcy (trader/non-trader) w Play Console przed 01.02.2027.
 
 ## Weryfikacja zmian z tego audytu
 - PR: https://github.com/krystianziemczuk-hub/Moje-Inwestycje/pull/1
