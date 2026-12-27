@@ -27,5 +27,8 @@ for (const file of ["styles.css", "config.js", "sw.js", "assets/icon.svg", "dele
 const config = fs.readFileSync("config.js", "utf8");
 if (/service_role|sb_secret_/i.test(config)) throw new Error("A server secret must never be shipped in config.js.");
 if (!config.includes("sb_publishable_")) throw new Error("Supabase publishable key is not configured.");
+if (!/TESTER_MODE:\s*false/.test(config)) throw new Error("Global tester PRO mode must be disabled.");
+if (!app.includes('client.rpc("activate_pro_trial"')) throw new Error("14-day PRO trial activation is missing.");
+if (!html.includes('data-pro-trial="monthly"') || !html.includes('data-pro-trial="yearly"') || !html.includes('id="proTrialStatus"')) throw new Error("PRO trial purchase UI is incomplete.");
 
 console.log("PASS: JavaScript syntax, HTML ids, PWA manifest/assets and public-key safety.");

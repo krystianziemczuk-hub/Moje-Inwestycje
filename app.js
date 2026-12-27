@@ -47,7 +47,7 @@
     if(walletRes.error){alert("Nie udało się pobrać portfeli: "+walletRes.error.message);return;}
     wallets=walletRes.data||[];
     const plan=profileRes.data;
-    isPro=cfg.TESTER_MODE===true || Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
+    isPro=user.email?.toLowerCase()==="boreckikrystian78@gmail.com"||Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
     if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
     renderWallets();
     const [txRes,priceRes]=await Promise.all([
@@ -57,8 +57,17 @@
     if(txRes.error){alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
     if(priceRes.error){console.warn("Nie udało się pobrać ręcznych wycen:",priceRes.error);}
     transactions=txRes.data||[];assetPrices=priceRes.data||[];goal=(goalRes.data||[])[0]||null;
-    $("planBadge").textContent=cfg.TESTER_MODE===true?"PRO • TESTY":(isPro?"PRO":"FREE");
+    const proUntil=plan?.pro_until?new Date(plan.pro_until):null;
+    const trialUsed=Boolean(plan&&plan.plan==="pro"&&proUntil&&proUntil<=new Date());
+    $("planBadge").textContent=isPro?(proUntil?"PRO • do "+proUntil.toLocaleDateString("pl-PL"):"PRO"):"FREE";
     $("planBadge").classList.toggle("good",isPro);
+    $("proTrialStatus").textContent=isPro
+      ?(proUntil?"Promocja aktywna do "+proUntil.toLocaleString("pl-PL")+". Nie zostanie pobrana żadna opłata.":"Masz aktywny dostęp PRO.")
+      :(trialUsed?"Promocja 14 dni została już wykorzystana na tym koncie. Obecnie korzystasz z Free.":"Wybierz plan miesięczny lub roczny i aktywuj 14 dni PRO za 0,00 zł. Bez płatności i automatycznego odnowienia.");
+    document.querySelectorAll("[data-pro-trial]").forEach(button=>{
+      button.disabled=isPro||trialUsed;
+      button.textContent=isPro?"PRO aktywne":(trialUsed?"Promocja wykorzystana":"Aktywuj PRO za 0,00 zł");
+    });
     $("createWallet").disabled=!isPro;
     $("createWallet").textContent=isPro?"＋ Dodaj portfel":"Dostępne w PRO";
     renderAll();
@@ -225,6 +234,27 @@
     if(error){alert("Nie udało się utworzyć portfela: "+error.message);return;}
     activeWalletId=data.id;$("newWalletName").value="";await loadData();
   });
+  document.querySelectorAll("[data-pro-trial]").forEach(button=>button.addEventListener("click",async()=>{
+    if(!user||!client){alert("Zaloguj się, aby aktywować promocję.");return;}
+    const interval=button.dataset.proTrial;
+    const label=interval==="yearly"?"roczny":"miesięczny";
+    if(!confirm("Aktywować testowy plan PRO ("+label+") za 0,00 zł na 14 dni? Nie zostanie pobrana żadna opłata ani uruchomiona subskrypcja."))return;
+    document.querySelectorAll("[data-pro-trial]").forEach(b=>b.disabled=true);
+    const {data,error}=await client.rpc("activate_pro_trial",{p_plan_interval:interval});
+    if(error){
+      alert("Nie udało się aktywować promocji: "+error.message);
+      await loadData();
+      return;
+    }
+    if(!data?.ok){
+      alert(data?.code==="already_used"?"Darmowa promocja została już wykorzystana na tym koncie.": "Masz już aktywny plan PRO.");
+      await loadData();
+      return;
+    }
+    alert("Gotowe! PRO aktywne przez 14 dni, do "+new Date(data.ends_at).toLocaleString("pl-PL")+". To fikcyjny zakup testowy za 0,00 zł.");
+    await loadData();
+  }));
+
   $("simulationForm").addEventListener("submit",async e=>{
     e.preventDefault();if(!isPro){$("simulationResults").textContent="Symulacje są dostępne w planie PRO.";return;}
     const start_amount=Number($("simStart").value),monthly=Number($("simMonthly").value),years=Number($("simYears").value);
