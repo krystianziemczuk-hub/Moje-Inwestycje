@@ -105,6 +105,29 @@
       }
     }catch(err){message(err.message||"Wystąpił błąd.",true);}finally{$("authSubmit").disabled=false;}
   });
+  $("forgotPassword").addEventListener("click",async()=>{
+    if(!configured){message("Najpierw skonfiguruj połączenie z Supabase.",true);return;}
+    const email=$("email").value.trim();
+    if(!email){message("Wpisz adres e-mail, na który wyślemy link do zmiany hasła.",true);$("email").focus();return;}
+    $("forgotPassword").disabled=true;
+    try{
+      const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(error)throw error;
+      message("Wysłaliśmy link do zmiany hasła. Sprawdź pocztę oraz folder SPAM.");
+    }catch(err){message(err.message||"Nie udało się wysłać linku.",true);}
+    finally{$("forgotPassword").disabled=false;}
+  });
+  $("recoveryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const password=$("newPassword").value;
+    if(password.length<8){$("recoveryMessage").textContent="Hasło musi mieć co najmniej 8 znaków.";return;}
+    const {error}=await client.auth.updateUser({password});
+    if(error){$("recoveryMessage").textContent=error.message;$("recoveryMessage").classList.add("error");return;}
+    $("recoveryMessage").textContent="Hasło zostało zmienione. Zaloguj się ponownie.";
+    await client.auth.signOut();
+    $("recoveryForm").classList.add("hidden");$("authForm").classList.remove("hidden");
+    setMode("login");
+  });
   $("logoutBtn").addEventListener("click",async()=>{if(client)await client.auth.signOut();user=null;transactions=[];showAuth();});
   $("addTransaction").addEventListener("click",()=>$("transactionPanel").scrollIntoView({behavior:"smooth"}));
   $("addTransactionTop").addEventListener("click",()=>{showPage("portfolio");$("transactionPanel").scrollIntoView({behavior:"smooth"});});
@@ -133,7 +156,7 @@
   if(configured){
     client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
     client.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;showApp();}else showAuth();});
-    client.auth.onAuthStateChange((_event,session)=>{if(session){user=session.user;showApp();}else if(user){user=null;showAuth();}});
+    client.auth.onAuthStateChange((_event,session)=>{if(_event==="PASSWORD_RECOVERY"){showAuth();$("authForm").classList.add("hidden");$("recoveryForm").classList.remove("hidden");return;}if(session){user=session.user;showApp();}else if(user){user=null;showAuth();}});
     badge.textContent="Połączenie skonfigurowane";
   }else{
     badge.textContent="Konfiguracja wymagana";showAuth();
