@@ -3,7 +3,7 @@
   const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
   const $ = (id) => document.getElementById(id);
   const money = (n) => new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(Number(n)||0);
-  let client = null, user = null, transactions = [], goal = null, mode = "login", wallets = [], activeWalletId = null, isPro = false;
+  let client = null, user = null, transactions = [], goal = null, mode = "login", wallets = [], activeWalletId = null, isPro = false, assetPrices = [];
   const today = new Date().toISOString().slice(0,10);
   $("txDate").value = today;
   const badge = $("connectionBadge");
@@ -50,9 +50,13 @@
     isPro=Boolean(plan&&plan.plan==="pro"&&(!plan.pro_until||new Date(plan.pro_until)>new Date()));
     if(!activeWalletId||!wallets.some(w=>w.id===activeWalletId))activeWalletId=wallets[0]?.id||null;
     renderWallets();
-    const txRes=await client.from("transactions").select("*").eq("wallet_id",activeWalletId||"00000000-0000-0000-0000-000000000000").order("transaction_date",{ascending:false}).limit(1000);
+    const [txRes,priceRes]=await Promise.all([
+      client.from("transactions").select("*").eq("wallet_id",activeWalletId||"00000000-0000-0000-0000-000000000000").order("transaction_date",{ascending:false}).limit(1000),
+      client.from("asset_prices").select("asset_name,price,updated_at").eq("user_id",user.id)
+    ]);
     if(txRes.error){alert("Nie udało się pobrać transakcji: "+txRes.error.message);return;}
-    transactions=txRes.data||[];goal=(goalRes.data||[])[0]||null;
+    if(priceRes.error){console.warn("Nie udało się pobrać ręcznych wycen:",priceRes.error);}
+    transactions=txRes.data||[];assetPrices=priceRes.data||[];goal=(goalRes.data||[])[0]||null;
     $("planBadge").textContent=isPro?"PRO":"FREE";
     $("planBadge").classList.toggle("good",isPro);
     $("createWallet").disabled=!isPro;
@@ -63,6 +67,27 @@
     const select=$("walletSelect");if(!select)return;
     select.innerHTML=wallets.map(w=>"<option value=\""+w.id+"\">"+escapeHtml(w.name)+"</option>").join("");
     select.value=activeWalletId||"";select.disabled=wallets.length<2;
+  }
+  function renderHoldings(){
+    const names=[...new Set(transactions.filter(t=>["buy","sell"].includes(t.type)).map(t=>t.asset_name))].sort((a,b)=>a.localeCompare(b,"pl"));
+    const select=$("priceAsset");select.innerHTML=names.map(n=>"<option>"+escapeHtml(n)+"</option>").join("");
+    const positions=new Map();
+    for(const t of [...transactions].reverse()){
+      if(!["buy","sell"].includes(t.type)||t.quantity==null||Number(t.quantity)<=0)continue;
+      const p=positions.get(t.asset_name)||{quantity:0,cost:0,realized:0};
+      const q=Number(t.quantity),amount=Number(t.amount),fee=Number(t.fee||0);
+      if(t.type==="buy"){p.cost+=amount+fee;p.quantity+=q;}
+      else if(p.quantity>0){const avg=p.cost/p.quantity;const used=Math.min(q,p.quantity);p.realized+=(amount-fee)-(avg*used);p.cost-=avg*used;p.quantity-=used;}
+      positions.set(t.asset_name,p);
+    }
+    const body=$("holdingsTable");
+    const rows=[...positions.entries()].filter(([,p])=>p.quantity>0.000000001).map(([name,p])=>{
+      const price=assetPrices.find(x=>x.asset_name===name);const current=price?Number(price.price):null;
+      const value=current===null?null:current*p.quantity;const pnl=value===null?null:value-p.cost+p.realized;
+      return "<tr><td>"+escapeHtml(name)+"</td><td>"+p.quantity.toLocaleString("pl-PL",{maximumFractionDigits:8})+"</td><td>"+money(p.cost/p.quantity)+"</td><td>"+(current===null?"—":money(current))+"</td><td>"+(value===null?"—":money(value))+"</td><td>"+(pnl===null?"—":money(pnl))+"</td></tr>";
+    });
+    body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="6" class="empty-state">Brak otwartych pozycji z podaną ilością.</td></tr>';
+    $("priceForm").querySelector("button").disabled=!names.length;
   }
   function renderAll(){
     // Wartość portfela jest uproszczonym bilansem przepływów i transakcji.
@@ -80,7 +105,7 @@
     $("profitPercent").textContent="Zakupy wraz z prowizjami";
 
     $("assetCount").textContent=new Set(transactions.filter(t=>["buy","sell"].includes(t.type)).map(t=>t.asset_name)).size;
-    renderTransactions();renderRecent();renderGoal();
+    renderTransactions();renderRecent();renderGoal();renderHoldings();
   }
   function typeLabel(t){return ({buy:"Kupno",sell:"Sprzedaż",deposit:"Wpłata",withdrawal:"Wypłata",dividend:"Dywidenda"})[t]||t;}
   function renderTransactions(){
@@ -146,6 +171,15 @@
     setMode("login");
   });
 
+
+  $("priceForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!user)return;
+    const asset_name=$("priceAsset").value,price=Number($("assetPrice").value);
+    if(!asset_name||!Number.isFinite(price)||price<=0){alert("Wybierz aktywo i podaj cenę większą od zera.");return;}
+    const {error}=await client.from("asset_prices").upsert({user_id:user.id,asset_name,price,updated_at:new Date().toISOString()},{onConflict:"user_id,asset_name"});
+    if(error){alert("Nie udało się zapisać wyceny: "+error.message);return;}
+    const {data}=await client.from("asset_prices").select("asset_name,price,updated_at").eq("user_id",user.id);assetPrices=data||[];renderHoldings();$("assetPrice").value="";
+  });
   $("walletSelect").addEventListener("change",async e=>{activeWalletId=e.target.value;await loadData();});
   $("createWallet").addEventListener("click",async()=>{
     if(!isPro){showPage("analysis");alert("Wiele portfeli jest dostępne w planie PRO.");return;}
