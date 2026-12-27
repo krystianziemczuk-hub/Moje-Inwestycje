@@ -1,6 +1,6 @@
-# Moje Inwestycje — wersja testowa
+# Moje Inwestycje — etap przygotowania wersji dla testerów
 
-Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przeznaczony do kontrolowanych testów, nie do przyjmowania płatności ani do publicznego komercyjnego uruchomienia.
+Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przygotowywany do kontrolowanych testów; nie jest jeszcze wydaniem komercyjnym ani produkcyjnym.
 
 ## Funkcje dostępne w kodzie
 - Rejestracja i logowanie e-mail/hasło przez Supabase.
@@ -32,13 +32,19 @@ Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przeznaczony do
 - Wszystkie 7 tabel publicznych ma RLS włączone.
 - Polityki RLS ograniczone do roli authenticated; rekordy są ograniczane przez auth.uid().
 - Przyznano wymagane SELECT/INSERT/UPDATE/DELETE dla authenticated zgodnie z politykami; anon nie otrzymuje dostępu do danych aplikacji.
-- Test odczytu własnego profilu przez authenticated — OK.
-- Test odczytu własnego portfela przez authenticated — OK.
+- Test odczytu własnego profilu i portfela przez authenticated — OK.
 - Test ograniczenia FREE do jednego portfela — zablokowany prawidłowo po stronie bazy.
 - Test wywołania symulacji PRO na koncie FREE — zablokowany prawidłowo.
+- GitHub Actions: dwa niezależne buildy Android APK zakończone sukcesem; artefakt „MojeInwestycje-Android-debug” został przesłany.
 - Advisor Supabase: pozostało ostrzeżenie o wyłączonej ochronie przed wyciekłymi hasłami.
 
-## Rzeczy wymagające konfiguracji / dalszej pracy przed szerszymi testami
+## Artefakt Android dla testerów
+Najnowszy potwierdzony plik APK jest dostępny w GitHub Actions:
+https://github.com/krystianziemczuk-hub/Moje-Inwestycje/actions/runs/52094311115
+W szczegółach przebiegu otwórz sekcję Artifacts i pobierz „MojeInwestycje-Android-debug”.
+Jest to debug APK do wstępnych testów, nie podpisany release do Google Play. Sam sukces kompilacji nie zastępuje testu instalacji i działania na fizycznym telefonie.
+
+## Rzeczy wymagające dalszej pracy przed wydaniem dla szerszej grupy testerów
 1. W Supabase Auth włączyć Leaked Password Protection i sprawdzić konfigurację e-mail / SMTP oraz redirect URL dla odzyskiwania hasła.
 2. Uruchomić testy interaktywne na prawdziwych kontach testowych: rejestracja, potwierdzenie e-mail, logowanie, reset hasła, transakcje, wyceny, portfele, import i eksport.
 3. Dodać i skonfigurować operatora płatności (np. Stripe): klucze testowe, webhook, checkout i portal klienta. Do tego czasu PRO należy aktywować wyłącznie w kontrolowanym środowisku testowym.
@@ -46,7 +52,7 @@ Aplikacja PWA oparta na Supabase Auth i PostgreSQL. Projekt jest przeznaczony do
 5. Dodać bezpieczne usuwanie konta i pełny eksport danych osobowych.
 6. Skonfigurować dostawcę cen rynkowych, limity API i znaczniki czasu aktualizacji; obecne wyceny są ręczne.
 7. Dodać testy automatyczne przepływów użytkownika, monitorowanie błędów i procedurę kopii zapasowych / odtwarzania.
-8. Przetestować instalację PWA na Androidzie. APK/AAB i publikacja w Google Play nie są jeszcze przygotowane.
+8. Przetestować instalację APK na rzeczywistych telefonach i sprawdzić działanie wszystkich kluczowych przepływów.
 
 ## Ważne
 Nie dodawaj klucza secret/service_role do plików frontendu. Klucz publishable w `config.js` jest przeznaczony do klienta i musi być chroniony politykami RLS. Nie traktuj symulacji jako prognozy ani gwarancji zysku.
